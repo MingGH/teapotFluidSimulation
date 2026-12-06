@@ -54,9 +54,7 @@ export function getLocale(): Locale {
 
 function lookup(key: string): string | undefined {
   if (!table)
-    table = Object.fromEntries(
-      Object.entries(ZH).map(([source, text]) => [normalize(source), text]),
-    );
+    table = Object.fromEntries(Object.entries(ZH).map(([source, text]) => [normalize(source), text]));
   return table[key];
 }
 
@@ -77,36 +75,51 @@ export function t(source: string, vars?: Record<string, string | number>): strin
  * - `data-i18n` marks plain-text blocks (no element children).
  * - `data-i18n-rich="key"` marks blocks with inline markup; `key` indexes an HTML string in `zh.ts`.
  */
-export function applyDom(root: ParentNode = document): void {
+export function applyDom(root?: ParentNode): void {
   const doc = typeof document === 'undefined' ? undefined : document;
+  const scope = root ?? doc;
+  if (!scope) return;
   if (doc) doc.documentElement.lang = locale === 'zh' ? 'zh-CN' : 'en';
 
-  for (const el of root.querySelectorAll<HTMLElement>('[data-i18n]')) {
+  for (const el of scope.querySelectorAll<HTMLElement>('[data-i18n]')) {
     const source = el.dataset.i18nSource ?? normalize(el.textContent ?? '');
     el.dataset.i18nSource = source;
     el.textContent = t(source);
   }
 
-  for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-aria]')) {
+  for (const el of scope.querySelectorAll<HTMLElement>('[data-i18n-aria]')) {
     const source = el.dataset.i18nAriaSource ?? el.getAttribute('aria-label') ?? '';
     el.dataset.i18nAriaSource = source;
     el.setAttribute('aria-label', t(source));
   }
 
+  for (const el of scope.querySelectorAll<HTMLElement>('[data-i18n-title]')) {
+    const source = el.dataset.i18nTitleSource ?? el.getAttribute('title') ?? '';
+    el.dataset.i18nTitleSource = source;
+    el.setAttribute('title', t(source));
+  }
+
   if (doc) doc.title = locale === 'zh' ? '倒茶实验室 · PourLab 中文版' : 'PourLab';
 
-  if (locale !== 'zh') return;
-  for (const el of root.querySelectorAll<HTMLElement>('[data-i18n-rich]')) {
+  // Rich blocks keep their English markup so switching back restores it; the dictionary may
+  // supply its own markup. Only static, trusted keys are allowed.
+  for (const el of scope.querySelectorAll<HTMLElement>('[data-i18n-rich]')) {
     const key = el.dataset.i18nRich;
-    const html = key ? ZH[`${key}`] : undefined;
-    if (html) el.innerHTML = html;
+    if (!key) continue;
+    if (el.dataset.i18nRichSource === undefined) el.dataset.i18nRichSource = el.innerHTML;
+    const html = locale === 'zh' ? lookup(normalize(key)) : undefined;
+    el.innerHTML = html ?? el.dataset.i18nRichSource;
   }
 }
-
 
 /** Join list items with the separator that reads naturally in the current locale. */
 export function list(items: string[]): string {
   return items.join(locale === 'zh' ? '、' : ', ');
+}
+
+/** Set the locale without touching DOM or storage (used inside the simulation worker). */
+export function setLocaleValue(next: Locale): void {
+  locale = next;
 }
 
 /** Pick a locale, translate the page and tell listeners (the app re-renders its dynamic text). */

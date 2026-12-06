@@ -7,6 +7,7 @@
 // x = 0 at the inner face of the left wall, y = 0 at the inner floor.
 
 import type { VesselConfig } from './types';
+import { t } from '../i18n/index';
 
 export interface Segment {
   ax: number;
@@ -181,7 +182,7 @@ export function buildVessel(c: VesselConfig): Vessel {
   let cavity: [number, number][] | null = null;
   if (c.kind === 'custom') {
     const pts = c.profile ?? [];
-    if (pts.length < 3) throw new Error('A drawn pot needs at least three wall points.');
+    if (pts.length < 3) throw new Error(t('A drawn pot needs at least three wall points.'));
     polylines = [pts.map((p) => [p[0], p[1]] as [number, number])];
     cavity = polylines[0];
     const [ax, ay] = pts[pts.length - 2];

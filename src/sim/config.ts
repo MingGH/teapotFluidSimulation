@@ -123,20 +123,20 @@ export function parseShape(s: string): [number, number][] | null {
 /** Problems with a drawn outline (empty when usable). Coordinates in metres, any origin. */
 export function validateProfile(pts: [number, number][]): string[] {
   const errs: string[] = [];
-  if (pts.length < 3 || pts.length > 24) errs.push('A drawn pot needs 3 to 24 wall points.');
+  if (pts.length < 3 || pts.length > 24) errs.push(t('A drawn pot needs 3 to 24 wall points.'));
   if (pts.length < 2) return errs;
   const xs = pts.map((p) => p[0]);
   const ys = pts.map((p) => p[1]);
   const w = Math.max(...xs) - Math.min(...xs);
   const h = Math.max(...ys) - Math.min(...ys);
-  if (w < 0.06 || w > 0.32) errs.push('The pot must be 6 to 32 cm wide.');
-  if (h < 0.05 || h > 0.25) errs.push('The pot must be 5 to 25 cm high.');
+  if (w < 0.06 || w > 0.32) errs.push(t('The pot must be 6 to 32 cm wide.'));
+  if (h < 0.05 || h > 0.25) errs.push(t('The pot must be 5 to 25 cm high.'));
   const first = pts[0];
   const last = pts[pts.length - 1];
-  if (last[0] <= first[0]) errs.push('Draw from the back rim (left) round to the pouring lip (right).');
+  if (last[0] <= first[0]) errs.push(t('Draw from the back rim (left) round to the pouring lip (right).'));
   const minY = Math.min(...ys);
   if (first[1] - minY < 0.04 || last[1] - minY < 0.04)
-    errs.push('Both the back rim and the lip must be at least 4 cm above the bottom.');
+    errs.push(t('Both the back rim and the lip must be at least 4 cm above the bottom.'));
   return errs;
 }
 
@@ -575,7 +575,8 @@ export function validateSettings(s: UserSettings): string[] {
   for (const key of Object.keys(LIMITS) as (keyof typeof LIMITS)[]) {
     const lim = LIMITS[key];
     const val = s[key];
-    if (typeof val !== 'number' || !Number.isFinite(val)) errs.push(`${lim.label} must be a number.`);
+    if (typeof val !== 'number' || !Number.isFinite(val))
+      errs.push(t('{label} must be a number.', { label: t(lim.label) }));
     else if (val < lim.min || val > lim.max)
       errs.push(
         t('{label} must be between {min} and {max} {unit}.', {
@@ -601,8 +602,7 @@ export function validateSettings(s: UserSettings): string[] {
   // A closed cavity is always completely full; its fill setting does not apply.
   if (vessel && vessel.kind !== 'cavity' && Number.isFinite(s.fillMl)) {
     const maxMl = maxFillMl(vessel);
-    if (s.fillMl > maxMl)
-      errs.push(t('This pot overflows above {max} mL: lower the fill.', { max: maxMl }));
+    if (s.fillMl > maxMl) errs.push(t('This pot overflows above {max} mL: lower the fill.', { max: maxMl }));
   }
   if (!['flip', 'apic'].includes(s.transfer)) errs.push(t('Unknown transfer scheme.'));
   if (!['off', 'passive', 'coupled'].includes(s.thermal)) errs.push(t('Unknown thermal mode.'));

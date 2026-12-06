@@ -40,7 +40,7 @@ import {
 import { chartBox, drawBiasChart, drawBinsChart, drawTimeSeries } from '../render/charts';
 import { ShapeEditor } from './shapeEditor';
 import { CONTROL_HELP, SETTING_HELP } from './help';
-import { list, t } from '../i18n/index';
+import { getLocale, list, t } from '../i18n/index';
 import { Soundscape, pourIntensity, type AudioFactory } from '../audio/soundscape';
 
 export interface WorkerLike {
@@ -168,7 +168,7 @@ export class App {
     deps.worker.onerror = () => {
       this.pending = false;
       this.setRunning(false);
-      this.setStatus('The simulation worker failed. Reload the page to retry.');
+      this.setStatus(t('The simulation worker failed. Reload the page to retry.'));
     };
   }
 
@@ -283,7 +283,8 @@ export class App {
   private numberField(container: HTMLElement, key: keyof typeof LIMITS): void {
     const lim = LIMITS[key];
     const label = this.d.doc.createElement('label');
-    label.textContent = `${t(lim.label)}${lim.unit ? ` (${lim.unit})` : ''}`;
+    const unit = lim.unit ? (getLocale() === 'zh' ? `（${lim.unit}）` : ` (${lim.unit})`) : '';
+    label.textContent = `${t(lim.label)}${unit}`;
     const input = this.d.doc.createElement('input');
     input.type = 'number';
     input.name = key;
@@ -317,7 +318,8 @@ export class App {
     for (const p of PRESETS) {
       const o = this.d.doc.createElement('option');
       o.value = p.id;
-      o.textContent = `${t(p.label)} (${t(p.status)})`;
+      const status = t(p.status);
+      o.textContent = getLocale() === 'zh' ? `${t(p.label)}（${status}）` : `${t(p.label)} (${status})`;
       preset.appendChild(o);
     }
     const f = this.el('fields');
@@ -440,7 +442,7 @@ export class App {
       lim.appendChild(li);
     }
     this.el('prompt').hidden = false;
-    this.d.worker.postMessage({ type: 'init', config: cfg });
+    this.d.worker.postMessage({ type: 'init', config: cfg, locale: getLocale() });
     return true;
   }
 
@@ -510,7 +512,7 @@ export class App {
     on('volume', 'input', (e) => this.sound.setVolume(Number((e.target as HTMLInputElement).value) / 100));
     on('tiltSlider', 'input', (e) => {
       const deg = Number((e.target as HTMLInputElement).value);
-      this.el('tiltValue').textContent = `${deg} deg`;
+      this.el('tiltValue').textContent = t('{deg} deg', { deg });
       this.post({ type: 'tilt', angleDeg: deg });
     });
     on('speed', 'change', (e) =>
@@ -586,7 +588,9 @@ export class App {
     this.el<HTMLButtonElement>('open3d').disabled = true;
     this.el<HTMLButtonElement>('open3dLive').disabled = true;
     const status = this.el('v3status');
-    status.textContent = live ? t('Starting the live 3D run on your GPU...') : t('Loading the 3D recording...');
+    status.textContent = live
+      ? t('Starting the live 3D run on your GPU...')
+      : t('Loading the 3D recording...');
     // Each viewer owns its WebGL context. Give replacement viewers a fresh canvas.
     let canvas = this.el<HTMLCanvasElement>('view3dCanvas');
     if (this.viewer3d) {
@@ -704,9 +708,7 @@ export class App {
       const b = m.bins[i];
       if (!b) return null;
       const tot = b.byOrigin.reduce((a, c) => a + c, 0);
-      const parts = list(
-        b.byOrigin.map((v, k) => `${t(names[k])} ${((v / tot) * 100).toFixed(0)}%`),
-      );
+      const parts = list(b.byOrigin.map((v, k) => `${t(names[k])} ${((v / tot) * 100).toFixed(0)}%`));
       return t('{from}-{to} mL{partial}: {parts}', {
         from: (b.from * 1e6).toFixed(0),
         to: (b.to * 1e6).toFixed(0),
@@ -851,9 +853,7 @@ export class App {
     const m = this.metrics;
     const names = this.info.bandNames;
     const comp = m.composition.dischargedFractions
-      ? list(
-          m.composition.dischargedFractions.map((f, k) => `${t(names[k])} ${(f * 100).toFixed(0)}%`),
-        )
+      ? list(m.composition.dischargedFractions.map((f, k) => `${t(names[k])} ${(f * 100).toFixed(0)}%`))
       : t('none');
     const fmt = (v: number | null) => (v === null ? 'n/a' : v.toFixed(3));
     this.runs.push({
@@ -1085,7 +1085,7 @@ export class App {
         (h) => h.angleDeg,
         info.config.duration,
         Math.max(10, info.config.motion.maxAngleDeg),
-        ' deg',
+        t(' deg'),
         theme,
         null,
       ),
@@ -1107,32 +1107,34 @@ export class App {
     const names = this.info!.bandNames;
     const c = m.composition;
     const pct = (v: number | null | undefined) =>
-      v === null || v === undefined ? 'n/a' : `${(v * 100).toFixed(1)}%`;
+      v === null || v === undefined ? t('n/a') : `${(v * 100).toFixed(1)}%`;
     let html = this.table(
       ['Layer', 'Initial share F', 'Poured share P', 'B = P/F', 'Poured mL'],
       names.map((n, k) => [
-        n,
+        t(n),
         pct(c.initialFractions[k]),
         pct(c.dischargedFractions?.[k]),
-        c.bias?.[k] === null || c.bias?.[k] === undefined ? 'n/a' : c.bias[k]!.toFixed(2),
+        c.bias?.[k] === null || c.bias?.[k] === undefined ? t('n/a') : c.bias[k]!.toFixed(2),
         (c.dischargedByOrigin[k] * 1e6).toFixed(1),
       ]),
-      `Origin of poured liquid (initially in spout: ${(c.dischargedFromSpout * 1e6).toFixed(1)} mL)`,
+      t('Origin of poured liquid (initially in spout: {ml} mL)', {
+        ml: (c.dischargedFromSpout * 1e6).toFixed(1),
+      }),
     );
     html += this.table(
       ['Bin (mL)', ...names],
       m.bins.map((b) => [
-        `${(b.from * 1e6).toFixed(0)}-${(b.to * 1e6).toFixed(0)}${b.partial ? ' (partial)' : ''}`,
+        `${(b.from * 1e6).toFixed(0)}-${(b.to * 1e6).toFixed(0)}${b.partial ? t(' (partial)') : ''}`,
         ...b.byOrigin.map((v) => (v * 1e6).toFixed(1)),
       ]),
       'Composition per 50 mL of discharge (2D-equivalent mL)',
     );
     html += this.table(
       ['From layer', ...m.regions.columns],
-      m.regions.fractions.map((row, k) => [names[k], ...row.map((v) => `${(v * 100).toFixed(1)}%`)]),
+      m.regions.fractions.map((row, k) => [t(names[k]), ...row.map((v) => `${(v * 100).toFixed(1)}%`)]),
       'Where each starting layer is now (row-normalised; zones use the initial layer heights in pot coordinates)',
     );
-    const f = (v: number | null) => (v === null ? 'n/a' : v.toFixed(4));
+    const f = (v: number | null) => (v === null ? t('n/a') : v.toFixed(4));
     html += this.table(
       [
         'Bin size',
@@ -1150,7 +1152,10 @@ export class App {
         f(m.mixing.survivorNow[i]),
         `${(m.mixing.excludedFraction[i] * 100).toFixed(1)}%`,
       ]),
-      `Segregation S (lower = more uniform at that scale; bins with < 4 parcels excluded). Survivor cohort: ${m.mixing.survivorCount} parcels.`,
+      t(
+        'Segregation S (lower = more uniform at that scale; bins with < 4 parcels excluded). Survivor cohort: {n} parcels.',
+        { n: m.mixing.survivorCount },
+      ),
     );
     this.el('tables').innerHTML = html;
   }
@@ -1176,7 +1181,7 @@ export class App {
       ['Ledger error', `${(d.ledgerError * 1e6).toExponential(2)} mL`],
       ['Simulated time', `${d.time.toFixed(3)} s`],
       ['Grid / cell size', `${d.gridNx} x ${d.gridNy}, ${(d.cellSize * 1000).toFixed(2)} mm`],
-      ['Parcels', `${d.particleCount} (depth b = ${(info.depth * 100).toFixed(2)} cm)`],
+      ['Parcels', t('{n} (depth b = {cm} cm)', { n: d.particleCount, cm: (info.depth * 100).toFixed(2) })],
       ['Substeps last frame / dt', `${d.substepsLastAdvance} / ${(d.dtLast * 1000).toFixed(2)} ms`],
       ['Pressure iterations (max)', `${d.pressureIterations} (${d.pressureIterationsMax})`],
       [
@@ -1190,14 +1195,29 @@ export class App {
       ],
       ['Interior parcel density', d.interiorDensity.toFixed(3)],
       ['Represented-volume drift', `${(d.representedDrift * 100).toFixed(1)}%`],
-      ['Transfer', cfg.transfer === 'flip' ? `PIC/FLIP, FLIP fraction ${cfg.flipRatio}` : 'APIC'],
+      [
+        'Transfer',
+        cfg.transfer === 'flip' ? t('PIC/FLIP, FLIP fraction {ratio}', { ratio: cfg.flipRatio }) : 'APIC',
+      ],
       [
         'Density correction',
-        `${cfg.densityCorrection}, moved ${d.densityCorrectionDisplacement.toFixed(3)} m total`,
+        t('{value}, moved {x} m in total', {
+          value: cfg.densityCorrection,
+          x: d.densityCorrectionDisplacement.toFixed(3),
+        }),
       ],
-      ['Wall collisions', `${d.collisionCorrections}, ${d.collisionDisplacement.toFixed(3)} m total`],
+      [
+        'Wall collisions',
+        t('{count} collisions, {x} m in total', {
+          count: d.collisionCorrections,
+          x: d.collisionDisplacement.toFixed(3),
+        }),
+      ],
       ['Wall treatment', t('free-slip, voxelised')],
-      ['Viscosity', cfg.viscosity ? `${cfg.kinematicViscosity.toExponential(2)} m2/s (${t('explicit')})` : t('off')],
+      [
+        'Viscosity',
+        cfg.viscosity ? `${cfg.kinematicViscosity.toExponential(2)} m2/s (${t('explicit')})` : t('off'),
+      ],
       ['Thermal mode', t(cfg.thermal.mode)],
       ['Thermal diffusivity', `${cfg.thermalDiffusivity.toExponential(2)} m2/s`],
       [
@@ -1208,16 +1228,14 @@ export class App {
       ['Compute per frame', `${d.wallClockMsLastAdvance.toFixed(1)} ms`],
       ['Model version', `app ${this.d.version}`],
     ];
-    this.el('diagList').innerHTML = rows
-      .map(([k, v]) => `<dt>${t(k)}</dt><dd>${v}</dd>`)
-      .join('');
+    this.el('diagList').innerHTML = rows.map(([k, v]) => `<dt>${t(k)}</dt><dd>${v}</dd>`).join('');
   }
 
   private renderComparison(): void {
     this.el('comparison').innerHTML = this.table(
       ['Run', 'Poured mL', 'Composition', 'Survivors S (2 cm) initial -> now', 'Res.', 'Seed'],
       this.runs.map((r) => [
-        r.name,
+        t(r.name),
         `${r.dischargedMl.toFixed(0)}${r.targetMl > 0 ? ` / ${r.targetMl.toFixed(0)}` : ''}`,
         r.composition,
         `${r.segregationSurvivorInitial} -> ${r.segregationNow}`,

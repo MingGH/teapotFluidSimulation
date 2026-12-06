@@ -5,6 +5,7 @@
 // also exposed on window.pourlabGpu for the automated browser tests and scripts/verify-gpu.ts.
 
 import { showWebgpuHelp } from '../ui/webgpuHelp';
+import { initI18n, t } from '../i18n/index';
 import { gentlePour3D } from '../sim3d/presets3d';
 import { requestSolverDevice } from './solver';
 import { compareSteps, runPour } from './verify';
@@ -22,7 +23,7 @@ export async function startGpuCheck(doc: Document, gpu: GPU | undefined): Promis
     out.textContent += `${s}\n`;
   };
   if (!gpu) {
-    adapterEl.textContent = 'GPU checks cannot run: WebGPU is not enabled or available in this session.';
+    adapterEl.textContent = t('GPU checks cannot run: WebGPU is not enabled or available in this session.');
     showWebgpuHelp(doc, true);
     return;
   }
@@ -33,13 +34,16 @@ export async function startGpuCheck(doc: Document, gpu: GPU | undefined): Promis
     device.addEventListener('uncapturederror', (e) => {
       const msg = (e as GPUUncapturedErrorEvent).error.message;
       console.error(msg);
-      log(`GPU error: ${msg}`);
+      log(t('GPU error: {msg}', { msg }));
     });
-    adapterEl.textContent =
-      `WebGPU adapter: ${r.info.vendor || 'unknown vendor'} ${r.info.architecture || ''} ${r.info.description || ''}`.trim();
+    adapterEl.textContent = t('WebGPU adapter: {name}', {
+      name: `${r.info.vendor || t('unknown vendor')} ${r.info.architecture || ''} ${r.info.description || ''}`.trim(),
+    });
   } catch (e) {
     showWebgpuHelp(doc, true);
-    adapterEl.textContent = `WebGPU unavailable: ${e instanceof Error ? e.message : String(e)}`;
+    adapterEl.textContent = t('WebGPU unavailable: {reason}', {
+      reason: e instanceof Error ? e.message : String(e),
+    });
     return;
   }
   const api = {
@@ -74,5 +78,7 @@ export async function startGpuCheck(doc: Document, gpu: GPU | undefined): Promis
   });
 }
 
-if (typeof document !== 'undefined' && document.getElementById('compare'))
+if (typeof document !== 'undefined' && document.getElementById('compare')) {
+  initI18n();
   void startGpuCheck(document, (navigator as Navigator & { gpu?: GPU }).gpu);
+}

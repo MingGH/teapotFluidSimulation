@@ -4,6 +4,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { detectLocale, getLocale, initI18n, list, normalize, setLocale, t } from '../src/i18n/index';
+import { ZH } from '../src/i18n/zh';
 
 beforeEach(() => {
   localStorage.clear();
@@ -124,5 +125,22 @@ describe('applyDom and setLocale', () => {
     document.body.innerHTML = '<h1 data-i18n>PourLab</h1>';
     expect(initI18n()).toBe('zh');
     expect(document.querySelector('h1')!.textContent).toBe('倒茶实验室');
+  });
+});
+
+describe('dictionary hygiene', () => {
+  it('has no keys that collide after whitespace normalisation', () => {
+    const keys = Object.keys(ZH).map(normalize);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('restores the English markup of rich blocks when switching back', () => {
+    document.body.innerHTML =
+      '<p class="hint" data-i18n-rich="results.hint">Exploratory 2D model. <a href="#limits">Model limits</a>.</p>';
+    const p = document.querySelector('p')!;
+    setLocale('zh');
+    expect(p.innerHTML).toContain('模型限制');
+    setLocale('en');
+    expect(p.innerHTML).toContain('Model limits');
   });
 });

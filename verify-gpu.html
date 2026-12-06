@@ -14,20 +14,24 @@
   </head>
   <body>
     <main class="gpu-check">
-      <h1>PourLab GPU check</h1>
+      <h1 data-i18n>PourLab GPU check</h1>
       <p>
-        Runs the WebGPU 3D solver on your GPU next to the CPU reference solver and compares them. Nothing is
-        sent anywhere. The full pour compares against a stored CPU reference result.
-        <a href="./">Back to PourLab</a>
+        <span data-i18n
+          >Runs the WebGPU 3D solver on your GPU next to the CPU reference solver and compares them. Nothing
+          is sent anywhere. The full pour compares against a stored CPU reference result.</span
+        >
+        <a href="./" data-i18n>Back to PourLab</a>
       </p>
-      <p id="adapter" role="status" aria-live="polite">Looking for a WebGPU adapter...</p>
+      <p id="adapter" role="status" aria-live="polite" data-i18n>Looking for a WebGPU adapter...</p>
       <aside id="webgpuHelp" class="hint" aria-label="WebGPU setup help" hidden></aside>
       <p id="gpuActions" hidden>
         <button
           id="compare"
           type="button"
           title="Run both solvers for 40 substeps from the same state at 10 mm cells and compare every parcel"
+          data-i18n-title
           disabled
+          data-i18n
         >
           Compare 40 substeps (10 mm)
         </button>
@@ -35,7 +39,9 @@
           id="pour"
           type="button"
           title="Run the whole gentle 400 mL pour at 5 mm cells on the GPU and compare with the recorded CPU result"
+          data-i18n-title
           disabled
+          data-i18n
         >
           Run the 5 mm pour
         </button>

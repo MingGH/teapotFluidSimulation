@@ -12,14 +12,24 @@ const locale = initI18n();
 const langButton = document.getElementById('langToggle') as HTMLButtonElement | null;
 if (langButton) {
   langButton.textContent = locale === 'zh' ? 'English' : '中文';
-  langButton.title =
-    locale === 'zh'
-      ? 'Switch the interface language between Simplified Chinese and English. (Reloads the current run.)'
-      : '在简体中文和英文之间切换界面语言（会重新加载当前实验）。';
+  langButton.lang = locale === 'zh' ? 'en' : 'zh-CN';
+  langButton.setAttribute('aria-label', locale === 'zh' ? '切换到英文' : 'Switch to Chinese');
   langButton.addEventListener('click', () => {
-    setLocale(locale === 'zh' ? 'en' : 'zh');
+    // Pin the choice in the URL as well: ?lang= wins over storage, and storage may be unavailable.
+    const next = locale === 'zh' ? 'en' : 'zh';
+    const url = new URL(location.href);
+    url.searchParams.set('lang', next);
+    history.replaceState(null, '', url.toString());
+    setLocale(next);
     location.reload();
   });
+}
+
+// Carry the chosen language over to the separate GPU check page.
+for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href="./verify-gpu.html"]')) {
+  const url = new URL(link.href);
+  url.searchParams.set('lang', locale);
+  link.href = url.toString();
 }
 
 const worker = new Worker(new URL('./worker/simulation.worker.ts', import.meta.url), { type: 'module' });

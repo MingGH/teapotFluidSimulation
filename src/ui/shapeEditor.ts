@@ -349,7 +349,12 @@ export class ShapeEditor {
     if (point)
       point.textContent =
         this.selected < 0
-          ? 'Select a point to edit its position.'
-          : `Point ${this.selected + 1} of ${this.pts.length}: ${(this.pts[this.selected][0] * 100).toFixed(1)} cm across, ${(this.pts[this.selected][1] * 100).toFixed(1)} cm high.`;
+          ? t('Select a point to edit its position.')
+          : t('Point {i} of {n}: {x} cm across, {y} cm high.', {
+              i: this.selected + 1,
+              n: this.pts.length,
+              x: (this.pts[this.selected][0] * 100).toFixed(1),
+              y: (this.pts[this.selected][1] * 100).toFixed(1),
+            });
   }
 }

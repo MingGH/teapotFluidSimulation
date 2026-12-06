@@ -6,12 +6,13 @@
 // queue of frames: at most one request and one response are in flight.
 
 import { buildRecord, recordToCsv, bandNames } from '../sim/experiment';
+import { setLocaleValue } from '../i18n/index';
 import { dischargeBins, mixingReport, originComposition, regionMatrix } from '../sim/metrics';
 import { Simulation } from '../sim/solver';
 import { CELL_FLUID, type Diagnostics, type ExperimentConfig, type RenderSnapshot } from '../sim/types';
 
 export type ToWorker =
-  | { type: 'init'; config: ExperimentConfig }
+  | { type: 'init'; config: ExperimentConfig; locale?: 'en' | 'zh' }
   | { type: 'frame' }
   | { type: 'play' }
   | { type: 'pause' }
@@ -90,6 +91,8 @@ export class SimulationHost {
 
   private dispatch(msg: ToWorker): FromWorker[] {
     if (msg.type === 'init') {
+      // Format the record in the viewer's language: exports are produced here, in the worker.
+      setLocaleValue(msg.locale ?? 'en');
       this.sim = new Simulation(msg.config);
       this.running = false;
       this.failure = null;
