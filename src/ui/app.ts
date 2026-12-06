@@ -1201,14 +1201,14 @@ export class App {
       ],
       [
         'Density correction',
-        t('{value}, moved {x} m in total', {
+        t('{value}, moved {x} m total', {
           value: cfg.densityCorrection,
           x: d.densityCorrectionDisplacement.toFixed(3),
         }),
       ],
       [
         'Wall collisions',
-        t('{count} collisions, {x} m in total', {
+        t('{count} collisions, {x} m total', {
           count: d.collisionCorrections,
           x: d.collisionDisplacement.toFixed(3),
         }),

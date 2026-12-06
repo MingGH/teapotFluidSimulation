@@ -551,6 +551,6 @@ export const ZH: Record<string, string> = {
   'WebGPU adapter: {name}': 'WebGPU 适配器：{name}',
   'unknown vendor': '未知厂商',
   'WebGPU unavailable: {reason}': 'WebGPU 不可用：{reason}',
-  '{value}, moved {x} m in total': '{value}，累计位移 {x} m',
-  '{count} collisions, {x} m in total': '{count} 次，累计位移 {x} m',
+  '{value}, moved {x} m total': '{value}，累计位移 {x} m',
+  '{count}, {x} m total': '{count} 次，累计位移 {x} m',
 };

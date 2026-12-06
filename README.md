@@ -1,148 +1,134 @@
-# PourLab — where does poured tea come from?
+# 倒茶实验室（PourLab 中文版）—— 倒出去的茶到底来自哪里？
 
-[![Pipeline](https://github.com/marcelpetrick/teapotFluidSimulation/actions/workflows/pipeline.yml/badge.svg?branch=main)](https://github.com/marcelpetrick/teapotFluidSimulation/actions/workflows/pipeline.yml)
-[![Live demo](https://img.shields.io/badge/demo-GitHub%20Pages-0b5f99.svg)](https://marcelpetrick.github.io/teapotFluidSimulation/)
-[![Latest release](https://img.shields.io/github/v/release/marcelpetrick/teapotFluidSimulation?sort=semver)](https://github.com/marcelpetrick/teapotFluidSimulation/releases/latest)
+[![locale](https://img.shields.io/badge/locale-zh--CN-brightgreen.svg)](https://teapot.996.ninja/)
+[![Live demo](https://img.shields.io/badge/demo-teapot.996.ninja-0b5f99.svg)](https://teapot.996.ninja/)
 [![License: GPL v3 or later](https://img.shields.io/badge/license-GPLv3%20or%20later-blue.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178c6.svg)](https://www.typescriptlang.org/)
 [![Coverage ≥ 95%](https://img.shields.io/badge/coverage-%E2%89%A595%25-brightgreen.svg)](vite.config.ts)
-[![e2e](https://img.shields.io/badge/e2e-Chromium%20%7C%20Firefox-informational.svg)](e2e/app.spec.ts)
 
-**Pour 400 mL from a 1.5 L teapot: which water ends up in your cup, and does pouring stir the rest?**
-PourLab answers that with a real 2D fluid simulation in your browser — every parcel of tea keeps the
-colour of the layer it started in.
+> **这是 PourLab 的非官方简体中文版。** 原项目由 [Marcel Petrick](https://github.com/marcelpetrick/teapotFluidSimulation) 开发，采用 GNU GPL v3（或更高版本）。本仓库在原版之上加入了中英双语界面与移动端排版调整，物理与算法没有改动。源码：[MingGH/teapotFluidSimulation](https://github.com/MingGH/teapotFluidSimulation)。
 
-**▶ Try it: <https://marcelpetrick.github.io/teapotFluidSimulation/>** — no install, no account.
+**从 1.5 L 的茶壶里倒出 400 mL：杯子里那些水原本在壶的哪一层？倒茶这个动作，又有没有把剩下的茶搅匀？**
 
-![Current 2D interface: glass teapot pouring, with immutable origin colours and accounting collector](media/pourlab-v0.13.8-cyber-glass-teapot.gif)
+PourLab 用浏览器里真正跑起来的 2D 流体模拟来回答这个问题——每一小团液体都保留着它**最初所在层的颜色**，永不改变。
 
-| Teapot with a low spout                                                                                      | German glass teapot (lip at the top)                                       |
-| ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| ![Spout teapot pouring](media/pourlab-v0.13.8-spout-teapot.gif)                                              | ![German glass teapot pouring](media/pourlab-v0.13.8-glass-teapot.gif)     |
-| Liquid leaves through a low inlet: **25 % bottom, 52 % middle, 23 % top** layer, plus what sat in the spout. | Liquid can only leave over the rim: **0 % bottom, 39 % middle, 61 % top**. |
+**▶ 在线试玩：<https://teapot.996.ninja/>** —— 不用安装，不用账号；中文浏览器默认中文，右上角可切英文，也可用 `?lang=zh` / `?lang=en` 指定。
 
-Demos captured from **v0.13.8**. [Capture method and provenance](media/README.md).
-Prefer a still image? [Open the interface screenshot](docs/screenshot.png).
+![中文界面：低进水口茶壶倾倒，颜色代表液体的起始层，右侧是接水杯的记账显示](media/zh/pot-teapot.png)
 
-## Does it hold in 3D?
+| 低进水口茶壶                                                                     | 德式玻璃壶（壶口在顶部）                              |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| ![壶嘴茶壶倾倒](media/zh/pot-teapot.png)                                         | ![德式玻璃壶倾倒](media/zh/pot-glass.png)             |
+| 液体从低处进水口流出：**底部 25%、中部 52%、顶部 23%**，再加上原本就在壶嘴里的。 | 液体只能从壶沿溢出：**底部 0%、中部 39%、顶部 61%**。 |
 
-![Current browser 3D viewer playing the offline CPU reference recording, with playback label and controls](media/pourlab-v0.13.8-3d-teapot.gif)
+![中文结果面板：倒出 400 mL 的成分为底部 25%、中部 52%、顶部 23%](media/zh/summary-teapot.png)
 
-The recording uses **5 mm cells** and ends at **407 mL: 28 % bottom, 52 % middle, 20 % top**.
-The finer **4 mm** offline reference ends at **411 mL: 29 % bottom, 51 % middle, 20 % top** — within
-about 3 points of the 2D model. Both use a cylindrical 1.5 L teapot with a round 2 cm spout and a
-400 mL target; these are numerical comparisons, not real-pot validation.
-[Raw 3D results](benchmarks/run3d.json) and [validation details](docs/validation.md) include the thermal
-mode’s heated-cavity benchmark.
+以上数字来自本仓库 v0.14 的中文界面（默认设置：1.5 L 装量、400 mL 目标、平缓倾倒）。原版用英文界面录制的演示见上游仓库的 `media/`。
 
-**The 3D view has two modes.** **Open 3D recording** plays back the offline CPU solver's output. **Run 3D
-live on your GPU** computes the same pour while you watch, with a WebGPU port of that solver. You can
-rotate, zoom and pan in both. Live mode also lets you restart the pour, switch to finer 4 mm cells, or tilt
-the pot yourself. Without WebGPU, the live button is disabled and the recording remains.
-The page shows Firefox and Chrome setup instructions, with Linux and Android guidance.
-On Linux, WebGPU may need enabling even when the GPU and driver support it.
+## 3D 也能对上吗？
 
-| Run                                     | Simulated pour | Compute time           | Compared with real time |
-| --------------------------------------- | -------------- | ---------------------- | ----------------------- |
-| 3D CPU, 5 mm cells, 45 k parcels (half) | 11.5 s         | 684 s (one CPU core)   | ~60× slower             |
-| 3D CPU, 4 mm cells, 89 k parcels (half) | 11.5 s         | 1 636 s (one CPU core) | ~140× slower            |
-| 3D GPU, 5 mm cells (RTX A2000 laptop)   | 11.5 s         | 6.4 s                  | 1.8× faster             |
-| 3D GPU, 4 mm cells (RTX A2000 laptop)   | 11.5 s         | 13.3 s                 | 0.87× (slower)          |
-| 2D default (live in the browser)        | —              | —                      | 1.2× faster             |
+![浏览器 3D 视图播放离线 CPU 参考录像（录制于上游英文界面版本）](media/pourlab-v0.13.8-3d-teapot.gif)
 
-The GPU solver reproduces the CPU result: the same poured volume within 0.3 % and the same layer shares
-within 1.3 points (`scripts/verify-gpu.ts`, [`benchmarks/gpu3d.json`](benchmarks/gpu3d.json)). You can run
-the same comparison on your own GPU on the
-[GPU check page](https://marcelpetrick.github.io/teapotFluidSimulation/verify-gpu.html). Most of the GPU
-time goes into the two pressure solves per substep.
+录像使用 **5 mm 网格**，结束时倒出 **407 mL：底部 28%、中部 52%、顶部 20%**。
+更细的 **4 mm** 离线参考解结束时是 **411 mL：底部 29%、中部 51%、顶部 20%**——与 2D 模型相差约 3 个百分点。两者都是圆柱形 1.5 L 茶壶、直径 2 cm 的圆壶嘴、400 mL 目标；这些是数值比较，**不是真实茶壶的实验验证**。
+原始 3D 结果见 [`benchmarks/run3d.json`](benchmarks/run3d.json)，验证细节（含热学模式的加热方腔基准）见 [`docs/validation.md`](docs/validation.md)。
 
-## What you can do
+**3D 视图有两种模式。**「打开 3D 录像」播放离线 CPU 解算器的结果；「在你的 GPU 上跑 3D 实时」用同一套解算器的 WebGPU 版本，边算边看。两种模式都能旋转、缩放、平移。实时模式还可以重新开始、切到更细的 4 mm 网格，或用滑块自己倾斜壶身。没有 WebGPU 时实时按钮会禁用，录像仍然可用。
+页面里附有 Firefox 与 Chrome 的设置说明，以及 Linux 和安卓的指引。在 Linux 上，即使显卡和驱动支持，也可能需要手动开启 WebGPU。
 
-- **Pour** to a 400 mL target automatically, or **tilt by hand** with a slider.
-- Pick a **pot model** — spout teapot, German glass teapot, pitcher — or **draw your own pot**.
-- Tune **fill, tilt timing, resolution (up to 128 cells), particles per cell (up to 16)**, transfer
-  scheme and **thermal effects** (warm-over-cool layering, cooling convection).
-- Read the answer: composition of the poured tea, over-representation per layer, a map of where the
-  poured tea started, mixing scores, and how the rest was rearranged.
-- Switch the **look** between a clean lab view and **cyber neon** (glass panels, glowing liquid).
-- Turn on **sound**: a generated space ambience plus a pouring sound that follows the flow.
-- **Share** initial settings through a link; export **JSON**, **CSV** and **PNG**.
-- See the pour in **3D**: play the recorded reference, or **run it live on your GPU** (WebGPU) and tilt
-  the pot yourself. The [GPU check page](https://marcelpetrick.github.io/teapotFluidSimulation/verify-gpu.html)
-  compares the GPU solver with the CPU reference on your machine.
+| 运行                                  | 模拟的倾倒 | 计算时间        | 相对真实时间  |
+| ------------------------------------- | ---------- | --------------- | ------------- |
+| 3D CPU，5 mm 网格，4.5 万粒子（半壶） | 11.5 s     | 684 s（单核）   | 慢约 60×      |
+| 3D CPU，4 mm 网格，8.9 万粒子（半壶） | 11.5 s     | 1 636 s（单核） | 慢约 140×     |
+| 3D GPU，5 mm 网格（RTX A2000 笔记本） | 11.5 s     | 6.4 s           | 快 1.8×       |
+| 3D GPU，4 mm 网格（RTX A2000 笔记本） | 11.5 s     | 13.3 s          | 0.87×（更慢） |
+| 2D 默认（浏览器内实时）               | —          | —               | 快 1.2×       |
 
-Every control has a tooltip that explains what it does. Model limits are always shown next to the
-results: this is a qualitative 2D model, not a calibrated digital twin of your teapot.
+GPU 解算器能复现 CPU 的结果：倒出体积相差 0.3% 以内，各层占比相差 1.3 个百分点以内（见 `scripts/verify-gpu.ts` 与 [`benchmarks/gpu3d.json`](benchmarks/gpu3d.json)）。你也可以在 [GPU 校验页](https://teapot.996.ninja/verify-gpu.html) 用自己的显卡跑同样的对比。GPU 的时间主要花在每个子步的两次压力求解上。
 
-## Performance and evidence
+## 你能做什么
 
-The review measured render-call cost at the maximum 180,035 parcels: **147 ms → 11 ms** on the reference laptop.
-This measures submission work, not real-time simulation at maximum resolution.
-A [follow-up paced test](docs/performance.md) exposed about 10.9 redraw opportunities/s at maximum count.
-The new dense pixel renderer raised that sample to about 60, while retaining all simulated parcels.
-The CPU-throttled phone layout also improved; real-phone performance remains unmeasured.
-See [performance evidence](docs/performance.md) for the method and raw data.
+- **自动倒出 400 mL**（接近目标时自动回正），或用滑块**手动倾斜**。
+- 选择**壶型**——壶嘴茶壶、德式玻璃壶、水罐——或**自己画一个壶**。
+- 调整**装量、倾斜时序、分辨率（最高 128 格）、每格粒子数（最高 16）**、传输方案和**热效应**（上暖下冷分层、冷却对流）。
+- 读懂答案：倒出液的成分、各层的超额比例、倒出液体最初所在区域的**地图**、混合分数，以及剩下的液体如何被重新排布。
+- 切换**外观**：干净的实验室风格，或**赛博霓虹**（玻璃面板、发光液体）。
+- 打开**声音**：生成的空间环境音，加上随流速变化的倒水声。
+- 用链接**分享**初始设置；导出 **JSON**、**CSV** 和 **PNG**。
+- 在 **3D** 里看这次倾倒：播放录像，或**在你的 GPU 上实时运行**（WebGPU）并自己倾斜壶身。[GPU 校验页](https://teapot.996.ninja/verify-gpu.html) 会在你的机器上把 GPU 解算器与 CPU 参考结果做对比。
 
-The represented-volume drift gate remains unmet. Results are exploratory, with no measured real-pot validation.
-The [151-row requirements matrix](docs/requirements.md) records completed work and the remaining gaps.
+每个控件都有说明它作用的工具提示。模型限制始终显示在结果旁边：这是一个**定性**的 2D 模型，不是你那只茶壶校准过的数字孪生。
 
-## Run locally
+## 性能与证据
+
+审查在最大 180,035 个粒子时测了渲染提交开销：参考笔记本上 **147 ms → 11 ms**。这测的是提交工作量，不是最大分辨率下的实时模拟。
+后续的[节拍测试](docs/performance.md)在最大粒子数下只暴露出约 10.9 次/秒的重绘机会；新的稠密像素渲染器把这个样本提高到约 60 次/秒，同时保留全部被模拟的粒子。
+CPU 节流下的手机排版也有改善；真机性能仍未测量。方法与原始数据见[性能证据](docs/performance.md)。
+
+「表观体积漂移」的门槛仍未达标。结果是探索性的，没有经过真实茶壶的实测验证。
+[151 条需求矩阵](docs/requirements.md)记录了已完成的工作与仍然存在的缺口。
+
+## 本地运行
 
 ```bash
 npm ci
 npm run dev          # http://localhost:5173
 ```
 
-Requires Node.js **22.13+ within 22.x, 24.x, or 26+**, matching the development tools’ engine ranges.
-CI uses Node.js 24. `npm run build` produces a static `dist/` that works on any sub-path.
+需要 Node.js **22.13+（22.x 内）、24.x 或 26+**，与开发工具声明的引擎范围一致。CI 使用 Node.js 24。`npm run build` 产出静态 `dist/`，可部署在任意子路径。
 
-The lint toolchain temporarily overrides `minimatch` to **11.0.6** to address
-[GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249).
-Remove the override once ESLint and typescript-eslint depend on a patched version directly.
+lint 工具链暂时把 `minimatch` 覆盖为 **11.0.6**，以规避 [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249)。等 ESLint 与 typescript-eslint 直接依赖修补版本后即可移除该覆盖。
 
-## Quality
+## 质量
 
-|                      |                                                                                                                                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `./localPipeline.sh` | format → lint → typecheck → unit and integration tests with **≥ 95 % coverage** → build → **e2e in Chromium and Firefox**                                           |
-| CI                   | [GitHub Actions](.github/workflows/pipeline.yml) runs the same script and deploys to GitHub Pages                                                                   |
-| Physics checks       | hydrostatic rest, projection convergence, moving-wall tunnelling, outflow counted once, ledger closure, determinism, analytic diffusion, buoyancy, refinement study |
+|                      |                                                                                                                                           |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `./localPipeline.sh` | 格式化 → lint → 类型检查 → 单元与集成测试（**覆盖率 ≥ 95%**）→ 构建 → **Chromium 与 Firefox 的 e2e**                                      |
+| CI                   | 上游用 [GitHub Actions](.github/workflows/pipeline.yml) 跑同一套脚本并发布到 GitHub Pages；本仓库由 Cloudflare Pages 在每次推送后自动构建 |
+| 物理检查             | 静水静止、投影收敛、移动壁面穿透、出流只计一次、台账闭合、确定性、解析扩散、浮力、网格细化研究                                            |
 
-## Documentation
+## 文档
 
-- [Adversarial self-review](docs/red-team.md) — missed defects, corrective actions and remaining questions
+> 以下文档目前仍是英文（上游原文），中文版只覆盖应用界面。
 
-- [User guide](docs/guide.md) — short procedures, controls, results and limitations
-- [Review findings](docs/review.md) — confirmed defects, corrections and review limits
-- [Performance evidence](docs/performance.md) — measurements and reference-state checks
+- [对抗式自我审查](docs/red-team.md)——遗漏的缺陷、纠正措施与遗留问题
+- [用户指南](docs/guide.md)——操作步骤、控件、结果与限制
+- [审查发现](docs/review.md)——确认的缺陷、修正与审查边界
+- [性能证据](docs/performance.md)——测量与参考状态检查
+- [需求矩阵](docs/requirements.md)——151 条愿景需求、证据与剩余缺口
+- [项目主问题](questions.md)——之后才能回答的测量与偏好
+- [`docs/physics.md`](docs/physics.md)——方程、离散化、控制器、指标及其限制
+- [`docs/validation.md`](docs/validation.md)——实测验证、细化、敏感性、性能、3D CPU 与 GPU 结果
+- [`docs/architecture.md`](docs/architecture.md)——C4 图与运行时流程图
+- [`docs/sources.md`](docs/sources.md)——所用文献
+- [`scripts/README.md`](scripts/README.md)——辅助脚本（可验证提交、GIF 渲染、标定等）
+- [`docs/vision.md`](docs/vision.md) · [`docs/plan.md`](docs/plan.md) · [`AGENTS.md`](AGENTS.md)——规格、计划与贡献规则
 
-- [Requirements matrix](docs/requirements.md) — 151 vision requirements, evidence, and remaining gaps
-- [Owner questions](questions.md) — measurements and preferences that can be answered later
+## 汉化说明
 
-- [`docs/physics.md`](docs/physics.md) — equations, discretisation, controller, metrics and their limits
-- [`docs/validation.md`](docs/validation.md) — measured verification, refinement, sensitivity, performance, 3D CPU and GPU results
-- [`docs/architecture.md`](docs/architecture.md) — C4 diagrams and runtime flowcharts
-- [`docs/sources.md`](docs/sources.md) — literature used
-- [`scripts/README.md`](scripts/README.md) — helper scripts (verified commits, GIF rendering, calibration, …)
-- [`docs/vision.md`](docs/vision.md) · [`docs/plan.md`](docs/plan.md) · [`AGENTS.md`](AGENTS.md) — specification, plan, contributor rules
+- 双语方式：英文原文是字典的 key，`src/i18n/zh.ts` 提供中文覆盖；缺译自动回落英文，不会出现空白。
+- 语言选择：`?lang=` > 浏览器语言（`zh*` 走中文）> 已记住的选择；右上角按钮可切换，并把选择写进 URL。
+- 覆盖范围：页面骨架、播放控件、结果面板、设置与预设、模型限制、诊断表、图表标签、工具提示、3D 面板、GPU 校验页与 WebGPU 帮助。
+- 未改动：`src/sim/` 的求解器、运动、压力、传输与几何算法；`src/sim3d/`、`src/gpu3d/` 的计算内核。所有改动都可在 `git log` 里逐条查看。
+- 缺译检查：`npx tsx scripts/check-i18n.ts` 会列出「源码里用到、字典里没有」的英文 key。
 
-## How it was built
+## 实现方式
 
-| Area               | Implementation                                                                                       |
-| ------------------ | ---------------------------------------------------------------------------------------------------- |
-| Physics            | PIC/FLIP or MAC-APIC, a MAC grid, MIC(0)-PCG pressure, moving-wall fluxes and exact wall collisions. |
-| Thermal model      | Temperature transport, diffusion and optional Boussinesq buoyancy.                                   |
-| Browser            | TypeScript, plain DOM, Canvas 2D and a dedicated simulation worker.                                  |
-| 3D                 | An offline CPU reference and an optional live WebGPU solver. Three.js renders both modes with WebGL. |
-| Sound              | Generated Web Audio, off until enabled.                                                              |
-| Delivery           | Vite, GitHub Actions and GitHub Pages.                                                               |
-| Verification       | Vitest, coverage checks, Playwright in Chromium and Firefox, lint and type checks.                   |
-| Runtime dependency | Three.js. Its MIT licence ships with the site.                                                       |
+| 方面       | 实现                                                                            |
+| ---------- | ------------------------------------------------------------------------------- |
+| 物理       | PIC/FLIP 或 MAC-APIC、MAC 网格、MIC(0)-PCG 压力求解、移动壁面通量、精确壁面碰撞 |
+| 热学模型   | 温度输运、扩散，可选 Boussinesq 浮力                                            |
+| 浏览器     | TypeScript、原生 DOM、Canvas 2D，以及独立的仿真 worker                          |
+| 3D         | 离线 CPU 参考解 + 可选的 WebGPU 实时解算器；两种模式都用 Three.js 经 WebGL 渲染 |
+| 声音       | 生成的 Web Audio，默认关闭，用户开启后才响                                      |
+| 交付       | Vite、GitHub Actions、GitHub Pages（上游）；本中文版托管在 Cloudflare Pages     |
+| 验证       | Vitest、覆盖率门槛、Chromium 与 Firefox 的 Playwright、lint 与类型检查          |
+| 运行时依赖 | Three.js（MIT 许可，随站点附带许可文本）                                        |
 
-The original implementation was built with Claude Code from the written vision.
-This review adds correctness fixes, interface improvements, profiling and requirements traceability.
+原始实现由 Claude Code 依据书面愿景构建；上游的复审补充了正确性修复、界面改进、性能剖析与需求可追溯性。本中文版只做界面与排版改动。
 
-## License
+## 许可
 
-Copyright (C) 2026 Marcel Petrick &lt;mail@marcelpetrick.it&gt;. Free software under the
-[GNU GPL v3 or later](LICENSE). Generated with AI from the specification in [`docs/vision.md`](docs/vision.md).
+Copyright (C) 2026 Marcel Petrick &lt;mail@marcelpetrick.it&gt;。本程序是自由软件，采用 [GNU GPL v3 或更高版本](LICENSE)。原始代码由 AI 依据 [`docs/vision.md`](docs/vision.md) 中的规格生成。
+
+**修改说明（GPLv3 §5a）：** 本仓库是上述程序的修改版本，修改内容包括：加入中英双语界面（`src/i18n/`、`index.html` 的 `data-i18n` 标记、各模块的 `t()` 调用）、把导出记录按查看者语言格式化、以及移动端排版调整（结果面板前置、紧凑页头、触控目标、吸顶播放条）。修改时间为 2026 年。完整源码见 <https://github.com/MingGH/teapotFluidSimulation>。
