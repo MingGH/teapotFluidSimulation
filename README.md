@@ -79,6 +79,10 @@ npm run dev          # http://localhost:5173
 
 lint 工具链暂时把 `minimatch` 覆盖为 **11.0.6**，以规避 [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249)。等 ESLint 与 typescript-eslint 直接依赖修补版本后即可移除该覆盖。
 
+## 访问统计与广告
+
+线上站点在 `index.html` 的 `<head>` 里挂了两段第三方脚本：Umami 的页面访问统计，以及 Google AdSense 的加载器（配套的 `public/ads.txt` 会发布到站点根目录）。两者只作用于页面本身，模拟始终在 Web Worker 里离线运行，不上传任何计算数据；不需要它们时删掉对应的 `<script>` 与 `ads.txt` 即可。
+
 ## 质量
 
 |                      |                                                                                                                                           |
