@@ -3,6 +3,7 @@
 //
 // Experiment presets, validation and URL (de)serialisation of user settings.
 
+import { t } from '../i18n/index';
 import { buildVessel, localToWorld, makePose } from './vessel';
 import type { ExperimentConfig, MotionConfig, VesselConfig } from './types';
 
@@ -576,29 +577,37 @@ export function validateSettings(s: UserSettings): string[] {
     const val = s[key];
     if (typeof val !== 'number' || !Number.isFinite(val)) errs.push(`${lim.label} must be a number.`);
     else if (val < lim.min || val > lim.max)
-      errs.push(`${lim.label} must be between ${lim.min} and ${lim.max} ${lim.unit}.`.trim());
+      errs.push(
+        t('{label} must be between {min} and {max} {unit}.', {
+          label: t(lim.label),
+          min: lim.min,
+          max: lim.max,
+          unit: lim.unit,
+        }).trim(),
+      );
   }
   if (!(QUALITY_LADDER as readonly number[]).includes(s.quality))
-    errs.push(`Resolution must be one of ${QUALITY_LADDER.join(', ')}.`);
-  if (!VESSEL_KINDS.includes(s.vessel)) errs.push('Unknown vessel.');
-  if (![2, 3, 4].includes(s.ppc)) errs.push('Particles per cell must be 4, 9 or 16.');
-  if (s.control !== 'auto' && s.control !== 'manual') errs.push('Unknown control mode.');
+    errs.push(t('Resolution must be one of {list}.', { list: QUALITY_LADDER.join(', ') }));
+  if (!VESSEL_KINDS.includes(s.vessel)) errs.push(t('Unknown vessel.'));
+  if (![2, 3, 4].includes(s.ppc)) errs.push(t('Particles per cell must be 4, 9 or 16.'));
+  if (s.control !== 'auto' && s.control !== 'manual') errs.push(t('Unknown control mode.'));
   let vessel: VesselConfig | null = null;
   if (s.vessel === 'custom') {
     const pts = parseShape(s.shape);
-    const shapeErrs = pts ? validateProfile(pts) : ['The drawn pot outline could not be read.'];
+    const shapeErrs = pts ? validateProfile(pts) : [t('The drawn pot outline could not be read.')];
     errs.push(...shapeErrs);
     if (pts && shapeErrs.length === 0) vessel = vesselFromProfile(pts);
   } else if (VESSEL_KINDS.includes(s.vessel)) vessel = defaultVessel(s.vessel);
   // A closed cavity is always completely full; its fill setting does not apply.
   if (vessel && vessel.kind !== 'cavity' && Number.isFinite(s.fillMl)) {
     const maxMl = maxFillMl(vessel);
-    if (s.fillMl > maxMl) errs.push(`This pot overflows above ${maxMl} mL: lower the fill.`);
+    if (s.fillMl > maxMl)
+      errs.push(t('This pot overflows above {max} mL: lower the fill.', { max: maxMl }));
   }
-  if (!['flip', 'apic'].includes(s.transfer)) errs.push('Unknown transfer scheme.');
-  if (!['off', 'passive', 'coupled'].includes(s.thermal)) errs.push('Unknown thermal mode.');
+  if (!['flip', 'apic'].includes(s.transfer)) errs.push(t('Unknown transfer scheme.'));
+  if (!['off', 'passive', 'coupled'].includes(s.thermal)) errs.push(t('Unknown thermal mode.'));
   if (Number.isFinite(s.targetMl) && Number.isFinite(s.fillMl) && s.targetMl >= s.fillMl)
-    errs.push('Target discharge must be smaller than the fill.');
+    errs.push(t('Target discharge must be smaller than the fill.'));
   return errs;
 }
 

@@ -6,6 +6,8 @@
 
 /** Help for static page controls, by element id. */
 export const CONTROL_HELP: Record<string, string> = {
+  langToggle:
+    'Switch the interface language between Simplified Chinese and English. (Reloads the current run.)',
   skin: 'Switch the look: clean lab, or cyber neon with glass panels and glowing liquid. Remembered in this browser.',
   'mode-auto': 'Follow the light or dark setting of your system.',
   'mode-light': 'Always use the light colours (lab look).',

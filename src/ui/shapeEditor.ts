@@ -6,6 +6,7 @@
 // editor class binds them to a canvas with pointer and keyboard input.
 
 import { buildVessel } from '../sim/vessel';
+import { t } from '../i18n/index';
 import { defaultProfile, defaultVessel, validateProfile } from '../sim/config';
 import type { Ctx2D, Theme } from '../render/scene';
 
@@ -204,9 +205,9 @@ export function drawEditor(
   ctx.textAlign = 'left';
   ctx.textBaseline = 'bottom';
   const [rx, ry] = v.toPx(pts[0]);
-  ctx.fillText('back rim', rx + 8, ry);
+  ctx.fillText(t('back rim'), rx + 8, ry);
   const [lx, ly] = v.toPx(pts[pts.length - 1]);
-  ctx.fillText('lip (pours here)', Math.min(lx + 8, width - 90), ly);
+  ctx.fillText(t('lip (pours here)'), Math.min(lx + 8, width - 90), ly);
 }
 
 export interface EditorHost {

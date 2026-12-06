@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Copyright (C) 2026 Marcel Petrick -->
+<!-- Modified (C) 2026 PourLab 中文版 contributors: bilingual UI (Chinese overlay, English fallback). -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -19,44 +20,47 @@
   <body>
     <header class="top">
       <div>
-        <h1>PourLab <span class="version" id="version"></span></h1>
-        <p class="question">
+        <h1><span data-i18n>PourLab</span> <span class="version" id="version"></span></h1>
+        <p class="question" data-i18n>
           When you pour tea, which water leaves the pot, and does pouring stir what stays?
         </p>
       </div>
       <div class="top-controls">
         <label
-          >Look
+          ><span data-i18n>Look</span>
           <select id="skin">
-            <option value="lab">Lab (clean)</option>
-            <option value="cyber">Cyber neon</option>
+            <option value="lab" data-i18n>Lab (clean)</option>
+            <option value="cyber" data-i18n>Cyber neon</option>
           </select>
         </label>
-        <div class="segmented" role="group" aria-label="Light or dark mode">
-          <button id="mode-auto" type="button" aria-pressed="true">Auto</button>
-          <button id="mode-light" type="button" aria-pressed="false">Light</button>
-          <button id="mode-dark" type="button" aria-pressed="false">Dark</button>
+        <div class="segmented" role="group" aria-label="Light or dark mode" data-i18n-aria>
+          <button id="mode-auto" type="button" aria-pressed="true" data-i18n>Auto</button>
+          <button id="mode-light" type="button" aria-pressed="false" data-i18n>Light</button>
+          <button id="mode-dark" type="button" aria-pressed="false" data-i18n>Dark</button>
         </div>
-        <button id="soundToggle" type="button" aria-pressed="false">Sound: off</button>
+        <button id="soundToggle" type="button" aria-pressed="false" data-i18n>Sound: off</button>
         <label
-          >Volume
+          ><span data-i18n>Volume</span>
           <input id="volume" type="range" min="0" max="100" step="1" value="60" />
         </label>
+        <button id="langToggle" type="button">中文</button>
       </div>
       <nav class="links">
-        <a href="https://github.com/marcelpetrick/teapotFluidSimulation" rel="noopener">Source &amp; docs</a>
+        <a href="https://github.com/marcelpetrick/teapotFluidSimulation" rel="noopener" data-i18n
+          >Source &amp; docs</a
+        >
       </nav>
     </header>
 
     <main class="layout">
-      <section class="stage" aria-label="Simulation">
-        <div class="toolbar" role="toolbar" aria-label="Playback">
-          <button id="pour" class="primary" type="button">Pour 400 mL</button>
-          <button id="play" type="button" aria-pressed="false">Play</button>
-          <button id="step" type="button">Step</button>
-          <button id="reset" type="button">Reset</button>
+      <section class="stage" aria-label="Simulation" data-i18n-aria>
+        <div class="toolbar" role="toolbar" aria-label="Playback" data-i18n-aria>
+          <button id="pour" class="primary" type="button" data-i18n>Pour 400 mL</button>
+          <button id="play" type="button" aria-pressed="false" data-i18n>Play</button>
+          <button id="step" type="button" data-i18n>Step</button>
+          <button id="reset" type="button" data-i18n>Reset</button>
           <label
-            >Playback
+            ><span data-i18n>Playback</span>
             <select id="speed">
               <option value="0.1">0.1x</option>
               <option value="0.25">0.25x</option>
@@ -67,7 +71,7 @@
             </select>
           </label>
           <label id="tiltBox" hidden
-            >Tilt by hand
+            ><span data-i18n>Tilt by hand</span>
             <input id="tiltSlider" type="range" min="0" max="90" step="1" value="0" />
             <span id="tiltValue">0 deg</span>
           </label>
@@ -79,122 +83,142 @@
             width="900"
             height="620"
             aria-label="Pot cross-section with liquid parcels coloured by starting layer"
+            data-i18n-aria
           ></canvas>
-          <span class="section-label">2D cross-section · open pot · enlarged spout</span>
-          <p id="prompt" class="prompt">Which layer reaches your cup first? Press <strong>Pour</strong>.</p>
+          <span class="section-label" data-i18n>2D cross-section · open pot · enlarged spout</span>
+          <p id="prompt" class="prompt" data-i18n-rich="prompt.pour">
+            Which layer reaches your cup first? Press <strong>Pour</strong>.
+          </p>
         </div>
         <div class="timeline">
-          <label for="scrub">Timeline (stored frames; pause to scrub)</label>
+          <label for="scrub" data-i18n>Timeline (stored frames; pause to scrub)</label>
           <input id="scrub" type="range" min="0" max="0" value="0" disabled />
           <span id="scrubTime">0.0 s</span>
         </div>
-        <div class="view-controls" role="group" aria-label="View">
+        <div class="view-controls" role="group" aria-label="View" data-i18n-aria>
           <label
-            >Colour
+            ><span data-i18n>Colour</span>
             <select id="mode">
-              <option value="origin">Starting layer</option>
-              <option value="poured-map">Poured parcels only</option>
-              <option value="speed">Speed</option>
-              <option value="temperature">Temperature</option>
+              <option value="origin" data-i18n>Starting layer</option>
+              <option value="poured-map" data-i18n>Poured parcels only</option>
+              <option value="speed" data-i18n>Speed</option>
+              <option value="temperature" data-i18n>Temperature</option>
             </select>
           </label>
           <label
-            >Highlight
+            ><span data-i18n>Highlight</span>
             <select id="highlight">
-              <option value="-1">all layers</option>
-              <option value="0">bottom third</option>
-              <option value="1">middle third</option>
-              <option value="2">top third</option>
+              <option value="-1" data-i18n>all layers</option>
+              <option value="0" data-i18n>bottom third</option>
+              <option value="1" data-i18n>middle third</option>
+              <option value="2" data-i18n>top third</option>
             </select>
           </label>
-          <label><input type="checkbox" id="pathlines" checked /> Pathlines</label>
-          <label><input type="checkbox" id="arrows" /> Velocity arrows</label>
-          <label><input type="checkbox" id="markers" /> Shape markers</label>
-          <label><input type="checkbox" id="diagToggle" /> Diagnostics</label>
+          <label><input type="checkbox" id="pathlines" checked /> <span data-i18n>Pathlines</span></label>
+          <label><input type="checkbox" id="arrows" /> <span data-i18n>Velocity arrows</span></label>
+          <label><input type="checkbox" id="markers" /> <span data-i18n>Shape markers</span></label>
+          <label><input type="checkbox" id="diagToggle" /> <span data-i18n>Diagnostics</span></label>
         </div>
-        <ul class="legend" id="legend" aria-label="Legend"></ul>
+        <ul class="legend" id="legend" aria-label="Legend" data-i18n-aria></ul>
       </section>
 
-      <aside class="results" aria-label="Results">
-        <h2>Answer so far</h2>
-        <p class="hint">
+      <aside class="results" aria-label="Results" data-i18n-aria>
+        <h2 data-i18n>Answer so far</h2>
+        <p class="hint" data-i18n-rich="results.hint">
           Exploratory 2D model. Volumes are 2D-equivalent. <a href="#limits">Model limits</a>.
         </p>
         <ul id="summary" class="summary"></ul>
-        <div class="next" role="group" aria-label="Comparisons">
-          <button id="cmpStill" type="button">Compare with no pour</button>
-          <button id="cmpSlow" type="button">Try a slower pour</button>
-          <button id="cmpSpout" type="button">Change the pot</button>
+        <div class="next" role="group" aria-label="Comparisons" data-i18n-aria>
+          <button id="cmpStill" type="button" data-i18n>Compare with no pour</button>
+          <button id="cmpSlow" type="button" data-i18n>Try a slower pour</button>
+          <button id="cmpSpout" type="button" data-i18n>Change the pot</button>
         </div>
 
-        <h3>Where did the poured liquid start?</h3>
+        <h3 data-i18n>Where did the poured liquid start?</h3>
         <canvas
           id="initialMap"
           width="360"
           height="230"
           aria-label="Initial positions of parcels that were poured"
+          data-i18n-aria
         ></canvas>
-        <p class="hint">Initial pot: parcels that have left are coloured by layer; the rest are grey.</p>
+        <p class="hint" data-i18n>
+          Initial pot: parcels that have left are coloured by layer; the rest are grey.
+        </p>
 
-        <h3>Composition per 50 mL poured</h3>
+        <h3 data-i18n>Composition per 50 mL poured</h3>
         <canvas
           id="binsChart"
           width="360"
           height="150"
           aria-label="Composition of each 50 mL of discharge"
+          data-i18n-aria
         ></canvas>
-        <h3>Over-representation B per layer</h3>
-        <canvas id="biasChart" width="360" height="150" aria-label="Bias ratio per starting layer"></canvas>
-        <h3>Discharged volume over time</h3>
+        <h3 data-i18n>Over-representation B per layer</h3>
+        <canvas
+          id="biasChart"
+          width="360"
+          height="150"
+          aria-label="Bias ratio per starting layer"
+          data-i18n-aria
+        ></canvas>
+        <h3 data-i18n>Discharged volume over time</h3>
         <canvas
           id="dischargeChart"
           width="360"
           height="130"
           aria-label="Discharged volume over time"
+          data-i18n-aria
         ></canvas>
-        <h3>Tilt angle over time</h3>
-        <canvas id="angleChart" width="360" height="110" aria-label="Tilt angle over time"></canvas>
+        <h3 data-i18n>Tilt angle over time</h3>
+        <canvas
+          id="angleChart"
+          width="360"
+          height="110"
+          aria-label="Tilt angle over time"
+          data-i18n-aria
+        ></canvas>
 
         <details>
-          <summary>Data tables</summary>
+          <summary data-i18n>Data tables</summary>
           <div id="tables"></div>
         </details>
         <details>
-          <summary>Run comparison</summary>
-          <div id="comparison"><p class="hint">Finished runs appear here.</p></div>
+          <summary data-i18n>Run comparison</summary>
+          <div id="comparison"><p class="hint" data-i18n>Finished runs appear here.</p></div>
         </details>
-        <div class="exports" role="group" aria-label="Export">
+        <div class="exports" role="group" aria-label="Export" data-i18n-aria>
           <button id="expPng" type="button">PNG</button>
-          <button id="expJson" type="button">JSON record</button>
-          <button id="expCsv" type="button">CSV metrics</button>
+          <button id="expJson" type="button" data-i18n>JSON record</button>
+          <button id="expCsv" type="button" data-i18n>CSV metrics</button>
         </div>
       </aside>
 
-      <section class="settings" aria-label="Settings">
-        <h2>Experiment settings</h2>
+      <section class="settings" aria-label="Settings" data-i18n-aria>
+        <h2 data-i18n>Experiment settings</h2>
         <form id="settings" novalidate>
           <label
-            >Preset
+            ><span data-i18n>Preset</span>
             <select id="preset" name="preset"></select
           ></label>
           <p id="presetPurpose" class="hint"></p>
           <div id="fields" class="fields"></div>
           <details id="shapeBox">
-            <summary>Draw your own pot</summary>
-            <p class="hint">
+            <summary data-i18n>Draw your own pot</summary>
+            <p class="hint" data-i18n>
               Choose a shape, then drag its points. The blue area previews the fill. The orange point is the
               pouring lip. Keep the top open: draw from the back rim, around the base, to the lip.
             </p>
             <div class="row">
-              <button type="button" id="shape-glass">Glass pot</button>
-              <button type="button" id="shape-pitcher">Pitcher</button>
-              <button type="button" id="shape-bowl">Bowl</button>
-              <button type="button" id="shape-jug">Tall jug</button>
+              <button type="button" id="shape-glass" data-i18n>Glass pot</button>
+              <button type="button" id="shape-pitcher" data-i18n>Pitcher</button>
+              <button type="button" id="shape-bowl" data-i18n>Bowl</button>
+              <button type="button" id="shape-jug" data-i18n>Tall jug</button>
             </div>
             <div class="row shape-tools">
-              <button type="button" id="shapeNext">Next point</button>
-              <button type="button" id="shapeAdd">Add point after selection</button>
-              <button type="button" id="shapeRemove">Remove point</button>
+              <button type="button" id="shapeNext" data-i18n>Next point</button>
+              <button type="button" id="shapeAdd" data-i18n>Add point after selection</button>
+              <button type="button" id="shapeRemove" data-i18n>Remove point</button>
             </div>
             <canvas
               id="shapeCanvas"
@@ -202,66 +226,69 @@
               height="350"
               tabindex="0"
               aria-label="Pot shape editor"
+              data-i18n-aria
             ></canvas>
             <p id="shapePoint" class="hint" role="status"></p>
-            <p class="hint">
+            <p class="hint" data-i18n>
               Keyboard: Home/End selects an endpoint. Arrow keys move it 1 mm; Shift moves it 5 mm.
             </p>
             <p id="shapeErrors" class="errors" role="alert"></p>
-            <button type="button" id="shapeUse" class="primary">Use this pot</button>
+            <button type="button" id="shapeUse" class="primary" data-i18n>Use this pot</button>
           </details>
           <details>
-            <summary>Numerics</summary>
+            <summary data-i18n>Numerics</summary>
             <div id="numFields" class="fields"></div>
           </details>
           <details>
-            <summary>Thermal (Version 2)</summary>
+            <summary data-i18n>Thermal (Version 2)</summary>
             <div id="thermalFields" class="fields"></div>
           </details>
           <p id="errors" class="errors" role="alert"></p>
           <div class="row">
-            <button type="submit" id="apply" class="primary">Apply &amp; reset</button>
-            <button type="button" id="share">Copy share link</button>
+            <button type="submit" id="apply" class="primary" data-i18n>Apply &amp; reset</button>
+            <button type="button" id="share" data-i18n>Copy share link</button>
           </div>
-          <p class="hint">Changing settings restarts the experiment. Settings are stored in the page URL.</p>
+          <p class="hint" data-i18n>
+            Changing settings restarts the experiment. Settings are stored in the page URL.
+          </p>
         </form>
         <details id="diagnostics">
-          <summary>Diagnostics</summary>
+          <summary data-i18n>Diagnostics</summary>
           <dl id="diagList" class="diag"></dl>
         </details>
         <details open>
-          <summary>Model limits</summary>
+          <summary data-i18n>Model limits</summary>
           <ul id="limits" class="limits"></ul>
         </details>
         <details>
-          <summary>How to read this</summary>
-          <p>
+          <summary data-i18n>How to read this</summary>
+          <p data-i18n-rich="howto.advection">
             <strong>Advection</strong> carries each parcel along the flow; colours are permanent labels, so a
             parcel never changes colour.
           </p>
-          <p>
+          <p data-i18n-rich="howto.stirring">
             <strong>Stirring</strong> rearranges parcels so different layers end up side by side. We measure
             it with a segregation score <em>S</em> computed in bins of 1, 2 and 4 cm: lower means more evenly
             mixed at that scale.
           </p>
-          <p>
+          <p data-i18n-rich="howto.diffusion">
             <strong>Diffusion</strong> blurs properties at the molecular scale; it is negligible over seconds
             and is not what you see here.
           </p>
-          <p>
+          <p data-i18n-rich="howto.removal">
             <strong>Removal is not mixing</strong>: pouring away one layer makes the rest look more uniform.
             The survivor-cohort comparison uses the same parcels before and after to separate the two.
           </p>
-          <p>
+          <p data-i18n-rich="howto.pathline">
             A <strong>pathline</strong> traces one parcel over time; it is not a streamline (the instantaneous
             flow direction).
           </p>
         </details>
       </section>
     </main>
-    <section class="view3d" aria-label="3D view">
-      <h2>3D view — recorded reference or live on your GPU</h2>
-      <p class="hint">
+    <section class="view3d" aria-label="3D view" data-i18n-aria>
+      <h2 data-i18n>3D view — recorded reference or live on your GPU</h2>
+      <p class="hint" data-i18n-rich="view3d.intro">
         The same 400 mL pour in 3D (cylindrical 1.5 L teapot with a real round spout). The
         <strong>recording</strong> was computed offline by the CPU reference solver.
         <strong>Live</strong> runs the WebGPU port of that solver on your graphics card while you watch
@@ -269,17 +296,17 @@
         or pinch to zoom, right-drag or two-finger drag to pan — also while it pours.
       </p>
       <p class="toolbar">
-        <button id="open3d" type="button" class="primary">Open 3D recording</button>
-        <button id="open3dLive" type="button">Run 3D live on your GPU</button>
+        <button id="open3d" type="button" class="primary" data-i18n>Open 3D recording</button>
+        <button id="open3dLive" type="button" data-i18n>Run 3D live on your GPU</button>
       </p>
-      <aside id="webgpuHelp" class="hint" aria-label="WebGPU setup help" hidden></aside>
+      <aside id="webgpuHelp" class="hint" aria-label="WebGPU setup help" data-i18n-aria hidden></aside>
       <p id="v3status" class="status" role="status" aria-live="polite"></p>
       <div id="view3dBox" hidden>
-        <div class="toolbar" role="toolbar" aria-label="3D playback">
-          <button id="v3play" type="button" aria-pressed="true">Pause</button>
-          <button id="v3restart" type="button">Restart</button>
+        <div class="toolbar" role="toolbar" aria-label="3D playback" data-i18n-aria>
+          <button id="v3play" type="button" aria-pressed="true" data-i18n>Pause</button>
+          <button id="v3restart" type="button" data-i18n>Restart</button>
           <label
-            >Speed
+            ><span data-i18n>Speed</span>
             <select id="v3speed">
               <option value="0.25">0.25x</option>
               <option value="0.5">0.5x</option>
@@ -287,17 +314,17 @@
               <option value="2">2x</option>
             </select>
           </label>
-          <button id="v3reset" type="button">Reset view</button>
+          <button id="v3reset" type="button" data-i18n>Reset view</button>
           <label id="v3presetBox" hidden
-            >Live run
+            ><span data-i18n>Live run</span>
             <select id="v3preset">
-              <option value="gentle-5" selected>Gentle 400 mL pour, 5 mm cells</option>
-              <option value="gentle-4">Gentle 400 mL pour, 4 mm cells (finer, slower)</option>
-              <option value="manual-5">Tilt by hand, 5 mm cells</option>
+              <option value="gentle-5" selected data-i18n>Gentle 400 mL pour, 5 mm cells</option>
+              <option value="gentle-4" data-i18n>Gentle 400 mL pour, 4 mm cells (finer, slower)</option>
+              <option value="manual-5" data-i18n>Tilt by hand, 5 mm cells</option>
             </select>
           </label>
           <label id="v3tiltBox" hidden
-            >Tilt
+            ><span data-i18n>Tilt</span>
             <input
               id="v3tilt"
               type="range"
@@ -306,6 +333,7 @@
               step="1"
               value="0"
               aria-label="Tilt angle (degrees)"
+              data-i18n-aria
           /></label>
           <input
             id="v3scrub"
@@ -315,6 +343,7 @@
             step="0.01"
             value="0"
             aria-label="3D playback position"
+            data-i18n-aria
           />
         </div>
         <div class="view3d-stage">
@@ -323,6 +352,7 @@
             width="960"
             height="560"
             aria-label="Rotatable 3D view of the recorded pour"
+            data-i18n-aria
           ></canvas>
           <div class="v3overlay">
             <p id="v3info"></p>
@@ -332,7 +362,7 @@
       </div>
     </section>
     <footer class="foot">
-      <p>
+      <p data-i18n-rich="footer.note">
         PourLab is free software under the GNU GPL v3 or later. 2D qualitative model: see Model limits. The 3D
         view uses <a href="./THREE-LICENSE.txt">three.js under the MIT licence</a>.
       </p>

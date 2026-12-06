@@ -6,6 +6,7 @@
 
 import type { DischargeBin } from '../sim/metrics';
 import type { HistoryRow } from '../sim/solver';
+import { t } from '../i18n/index';
 import type { Ctx2D, Theme } from './scene';
 
 export interface ChartBox {
@@ -54,7 +55,7 @@ function axes(
 
 /** Composition of each consecutive 50 mL bin of discharge: 100% stacked bars, one per bin. */
 export function drawBinsChart(ctx: Ctx2D, b: ChartBox, bins: DischargeBin[], theme: Theme): void {
-  axes(ctx, b, theme, [0, 0.5, 1], 1, (v) => `${(v * 100).toFixed(0)}%`, 'discharged volume, 50 mL bins');
+  axes(ctx, b, theme, [0, 0.5, 1], 1, (v) => `${(v * 100).toFixed(0)}%`, t('discharged volume, 50 mL bins'));
   const pw = b.width - b.left - b.right;
   const ph = b.height - b.top - b.bottom;
   const n = Math.max(bins.length, 8);
@@ -84,7 +85,8 @@ export function drawBiasChart(
 ): void {
   const yMax = Math.max(2, ...(bias ?? []).map((v) => (v ?? 0) * 1.1));
   const ticks = [0, 1, 2].filter((t) => t <= yMax);
-  axes(ctx, b, theme, ticks, yMax, (v) => v.toFixed(0), 'B = share poured / share initially');
+  // The chart heading already names B; an in-plot title would collide with the layer names.
+  axes(ctx, b, theme, ticks, yMax, (v) => v.toFixed(0), '');
   const pw = b.width - b.left - b.right;
   const ph = b.height - b.top - b.bottom;
   const K = names.length;
@@ -112,7 +114,7 @@ export function drawBiasChart(
     }
     ctx.fillStyle = theme.muted;
     ctx.textBaseline = 'top';
-    ctx.fillText(names[k], x + bw * 0.25, b.top + ph + 2);
+    ctx.fillText(t(names[k]), x + bw * 0.25, b.top + ph + 2);
     ctx.textBaseline = 'bottom';
   }
 }
@@ -130,7 +132,7 @@ export function drawTimeSeries(
   reference: number | null,
 ): void {
   const ym = Math.max(yMax, 1e-9);
-  axes(ctx, b, theme, [0, ym / 2, ym], ym, (v) => `${v.toFixed(0)}${unit}`, 'time (s)');
+  axes(ctx, b, theme, [0, ym / 2, ym], ym, (v) => `${v.toFixed(0)}${unit}`, t('time (s)'));
   const pw = b.width - b.left - b.right;
   const ph = b.height - b.top - b.bottom;
   if (reference !== null) {

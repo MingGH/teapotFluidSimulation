@@ -3,6 +3,7 @@
 //
 // Experiment records (JSON) and CSV exports, plus the visible list of model limitations.
 
+import { t } from '../i18n/index';
 import { dischargeBins, mixingReport, originComposition, regionMatrix, summarize } from './metrics';
 import { SOLVER_VERSION, type Simulation } from './solver';
 import { STATUS_IN_POT, type ExperimentConfig } from './types';
@@ -25,7 +26,13 @@ export function modelLimitations(cfg: ExperimentConfig): string[] {
     'No boiling, evaporation, tea extraction, air dynamics (open vent assumed), lid, surface tension, wetting or drips; no tea bag.',
     'Walls are free-slip and voxelised on the pressure grid (stair-stepped); wall boundary layers are not resolved.',
     'The receiving glass is an accounting display only; liquid in it is not simulated.',
-    `Numerical stabilisation: PIC/FLIP blend ${cfg.transfer === 'flip' ? cfg.flipRatio.toFixed(2) : '(APIC)'}, position-only density correction ${cfg.densityCorrection}; both can move parcels and are logged.`,
+    t(
+      'Numerical stabilisation: PIC/FLIP blend {blend}, position-only density correction {correction}; both can move parcels and are logged.',
+      {
+        blend: cfg.transfer === 'flip' ? cfg.flipRatio.toFixed(2) : t('(APIC)'),
+        correction: cfg.densityCorrection,
+      },
+    ),
     'Exploratory model: represented-volume drift can exceed the provisional 1% gate even when the parcel ledger closes.',
     'Not validated against measurements; results are a qualitative instrument, not a calibrated digital twin.',
   ];

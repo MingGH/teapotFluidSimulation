@@ -135,7 +135,8 @@ a {
 @media (max-width: 980px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'stage' 'settings' 'results';
+    /* Put the answer right below the pot: on a phone the settings form is long. */
+    grid-template-areas: 'stage' 'results' 'settings';
   }
 }
 
@@ -605,6 +606,52 @@ input[type='range'] {
   }
   .v3overlay {
     max-width: calc(100% - 24px);
+  }
+  /* Phone pass: shorter header, larger tap targets, less wasted chrome. */
+  .top {
+    padding: 0.75rem 12px 0.25rem;
+    gap: 0.5rem;
+  }
+  h1 {
+    font-size: 1.3rem;
+  }
+  .question {
+    font-size: 0.9rem;
+  }
+  .top-controls {
+    gap: 6px;
+    width: 100%;
+  }
+  .top-controls label,
+  .top-controls button {
+    font-size: 0.85rem;
+  }
+  .links {
+    display: none;
+  }
+  .toolbar button,
+  .next button,
+  .exports button,
+  .row button,
+  .settings button,
+  .toolbar select,
+  .top-controls select {
+    min-height: 40px;
+  }
+  .stage .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 8;
+    background: var(--surface);
+    padding: 4px 0 6px;
+    border-bottom: 1px solid var(--grid);
+  }
+  .canvas-wrap {
+    margin-top: 4px;
+  }
+  .results h2,
+  .settings h2 {
+    margin-top: 0.25rem;
   }
 }
 

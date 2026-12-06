@@ -40,6 +40,7 @@ import {
 import { chartBox, drawBiasChart, drawBinsChart, drawTimeSeries } from '../render/charts';
 import { ShapeEditor } from './shapeEditor';
 import { CONTROL_HELP, SETTING_HELP } from './help';
+import { list, t } from '../i18n/index';
 import { Soundscape, pourIntensity, type AudioFactory } from '../audio/soundscape';
 
 export interface WorkerLike {
@@ -245,10 +246,10 @@ export class App {
     if (this.sound.enabled) {
       await this.sound.disable();
     } else if (!(await this.sound.enable())) {
-      this.setStatus('Sound is not supported in this browser.');
+      this.setStatus(t('Sound is not supported in this browser.'));
       return;
     }
-    b.textContent = this.sound.enabled ? 'Sound: on' : 'Sound: off';
+    b.textContent = this.sound.enabled ? t('Sound: on') : t('Sound: off');
     b.setAttribute('aria-pressed', String(this.sound.enabled));
   }
 
@@ -268,10 +269,11 @@ export class App {
   applyHelp(): void {
     const set = (el: HTMLElement | null, text: string) => {
       if (!el) return;
-      el.title = text;
-      el.setAttribute('aria-description', text);
+      const local = t(text);
+      el.title = local;
+      el.setAttribute('aria-description', local);
       // The surrounding label shows the same tooltip when hovering its text.
-      if (el.parentElement?.tagName === 'LABEL') el.parentElement.title = text;
+      if (el.parentElement?.tagName === 'LABEL') el.parentElement.title = local;
     };
     for (const [id, text] of Object.entries(CONTROL_HELP)) set(this.d.doc.getElementById(id), text);
     for (const [key, text] of Object.entries(SETTING_HELP))
@@ -281,7 +283,7 @@ export class App {
   private numberField(container: HTMLElement, key: keyof typeof LIMITS): void {
     const lim = LIMITS[key];
     const label = this.d.doc.createElement('label');
-    label.textContent = `${lim.label}${lim.unit ? ` (${lim.unit})` : ''}`;
+    label.textContent = `${t(lim.label)}${lim.unit ? ` (${lim.unit})` : ''}`;
     const input = this.d.doc.createElement('input');
     input.type = 'number';
     input.name = key;
@@ -295,14 +297,14 @@ export class App {
 
   private selectField(container: HTMLElement, name: string, text: string, options: [string, string][]): void {
     const label = this.d.doc.createElement('label');
-    label.textContent = text;
+    label.textContent = t(text);
     const sel = this.d.doc.createElement('select');
     sel.name = name;
     sel.id = `set-${name}`;
-    for (const [v, t] of options) {
+    for (const [value, optionText] of options) {
       const o = this.d.doc.createElement('option');
-      o.value = v;
-      o.textContent = t;
+      o.value = value;
+      o.textContent = t(optionText);
       sel.appendChild(o);
     }
     label.appendChild(sel);
@@ -315,7 +317,7 @@ export class App {
     for (const p of PRESETS) {
       const o = this.d.doc.createElement('option');
       o.value = p.id;
-      o.textContent = `${p.label} (${p.status})`;
+      o.textContent = `${t(p.label)} (${t(p.status)})`;
       preset.appendChild(o);
     }
     const f = this.el('fields');
@@ -363,19 +365,19 @@ export class App {
     ]);
     this.numberField(n, 'flipRatio');
     this.numberField(n, 'seed');
-    const t = this.el('thermalFields');
-    t.innerHTML = '';
-    this.selectField(t, 'thermal', 'Thermal mode', [
+    const thermal = this.el('thermalFields');
+    thermal.innerHTML = '';
+    this.selectField(thermal, 'thermal', 'Thermal mode', [
       ['off', 'Off (uniform)'],
       ['passive', 'Passive colour only (no buoyancy)'],
       ['coupled', 'Coupled buoyancy'],
     ]);
-    for (const k of ['topC', 'bottomC', 'coolingWm2K'] as const) this.numberField(t, k);
+    for (const k of ['topC', 'bottomC', 'coolingWm2K'] as const) this.numberField(thermal, k);
   }
 
   private writeForm(s: UserSettings): void {
     this.el<HTMLSelectElement>('preset').value = s.preset;
-    this.el('presetPurpose').textContent = presetById(s.preset).purpose;
+    this.el('presetPurpose').textContent = t(presetById(s.preset).purpose);
     for (const [k, v] of Object.entries(s)) {
       const e = this.d.doc.getElementById(`set-${k}`) as HTMLInputElement | HTMLSelectElement | null;
       if (e) e.value = String(v);
@@ -400,7 +402,7 @@ export class App {
 
   applySettings(s: UserSettings, updateUrl = true): boolean {
     const errs = validateSettings(s);
-    this.el('errors').textContent = errs.join('\n');
+    this.el('errors').textContent = errs.map((e) => t(e)).join('\n');
     if (errs.length) return false;
     this.settings = s;
     this.writeForm(s);
@@ -416,25 +418,25 @@ export class App {
     this.finished = false;
     this.recorded = false;
     this.pending = true;
-    this.setStatus('Preparing experiment...');
+    this.setStatus(t('Preparing experiment...'));
     const pour = this.el<HTMLButtonElement>('pour');
     const manual = cfg.motion.kind === 'manual';
     this.el('tiltBox').hidden = !manual;
     const slider = this.el<HTMLInputElement>('tiltSlider');
     slider.value = '0';
-    this.el('tiltValue').textContent = '0 deg';
+    this.el('tiltValue').textContent = t('{deg} deg', { deg: 0 });
     pour.textContent = manual
-      ? 'Start (tilt by hand)'
+      ? t('Start (tilt by hand)')
       : cfg.motion.kind === 'pour'
-        ? `Pour ${s.targetMl} mL`
+        ? t('Pour {ml} mL', { ml: s.targetMl })
         : cfg.motion.kind === 'tilt'
-          ? 'Tilt and return'
-          : 'Run (no pour)';
+          ? t('Tilt and return')
+          : t('Run (no pour)');
     const lim = this.el('limits');
     lim.innerHTML = '';
     for (const l of modelLimitations(cfg)) {
       const li = this.d.doc.createElement('li');
-      li.textContent = l;
+      li.textContent = t(l);
       lim.appendChild(li);
     }
     this.el('prompt').hidden = false;
@@ -479,14 +481,15 @@ export class App {
     if (!this.d.webgpu || !this.d.open3dLive) {
       const b = this.el<HTMLButtonElement>('open3dLive');
       b.disabled = true;
-      b.title =
-        'WebGPU is not enabled or available in this session. See the setup help below, or open the 3D recording.';
+      b.title = t(
+        'WebGPU is not enabled or available in this session. See the setup help below, or open the 3D recording.',
+      );
     }
     on('v3play', 'click', () => {
       if (!this.viewer3d) return;
       this.viewer3d.playing = !this.viewer3d.playing;
       const b = this.el('v3play');
-      b.textContent = this.viewer3d.playing ? 'Pause' : 'Play';
+      b.textContent = this.viewer3d.playing ? t('Pause') : t('Play');
       b.setAttribute('aria-pressed', String(this.viewer3d.playing));
     });
     on('v3restart', 'click', () => {
@@ -521,7 +524,7 @@ export class App {
     on('share', 'click', () => {
       const url = `${this.d.location.origin}${this.d.location.pathname}?${settingsToQuery(this.settings)}`;
       this.d.copy(url).then(
-        () => this.setStatus('Share link copied.'),
+        () => this.setStatus(t('Share link copied.')),
         () => this.setStatus(url),
       );
     });
@@ -547,7 +550,7 @@ export class App {
       try {
         this.d.download('pourlab-view.png', c.toDataURL('image/png'));
       } catch {
-        this.setStatus('PNG export is not available in this browser.');
+        this.setStatus(t('PNG export is not available in this browser.'));
       }
     });
     this.d.doc.addEventListener('keydown', (e: KeyboardEvent) => {
@@ -583,7 +586,7 @@ export class App {
     this.el<HTMLButtonElement>('open3d').disabled = true;
     this.el<HTMLButtonElement>('open3dLive').disabled = true;
     const status = this.el('v3status');
-    status.textContent = live ? 'Starting the live 3D run on your GPU...' : 'Loading the 3D recording...';
+    status.textContent = live ? t('Starting the live 3D run on your GPU...') : t('Loading the 3D recording...');
     // Each viewer owns its WebGL context. Give replacement viewers a fresh canvas.
     let canvas = this.el<HTMLCanvasElement>('view3dCanvas');
     if (this.viewer3d) {
@@ -602,7 +605,10 @@ export class App {
     } catch (e) {
       this.el('view3dBox').hidden = true;
       if (live) showWebgpuHelp(this.d.doc, true);
-      status.textContent = `${live ? 'Live 3D run' : '3D view'} unavailable: ${e instanceof Error ? e.message : String(e)}`;
+      status.textContent = t('{mode} unavailable: {reason}', {
+        mode: live ? t('Live 3D run') : t('3D view'),
+        reason: e instanceof Error ? e.message : String(e),
+      });
       return;
     } finally {
       this.opening3d = false;
@@ -617,15 +623,20 @@ export class App {
       showWebgpuHelp(this.d.doc, true);
       v.playing = false;
       this.el('open3dLive').hidden = false;
-      status.textContent = `Live 3D run stopped: ${message}. Start a new live run to request a fresh GPU device, or open the recording.`;
+      status.textContent = t(
+        'Live 3D run stopped: {reason}. Start a new live run to request a fresh GPU device, or open the recording.',
+        { reason: message },
+      );
       this.sync3dControls();
     };
     v.speed = Number(this.el<HTMLSelectElement>('v3speed').value);
     this.el('open3d').hidden = !live;
     this.el('open3dLive').hidden = live;
     status.textContent = live
-      ? 'Live 3D simulation, computed now on your GPU (WebGPU port of the 3D solver; half pot simulated and mirrored, 5 or 4 mm cells, no surface tension). Drag to rotate, scroll to zoom, right-drag to pan.'
-      : 'Recorded 3D simulation (playback). Drag to rotate, scroll to zoom, right-drag to pan.';
+      ? t(
+          'Live 3D simulation, computed now on your GPU (WebGPU port of the 3D solver; half pot simulated and mirrored, 5 or 4 mm cells, no surface tension). Drag to rotate, scroll to zoom, right-drag to pan.',
+        )
+      : t('Recorded 3D simulation (playback). Drag to rotate, scroll to zoom, right-drag to pan.');
     const scrub = this.el<HTMLInputElement>('v3scrub');
     scrub.max = String(v.frames - 1);
     const rect = canvas.getBoundingClientRect();
@@ -645,7 +656,7 @@ export class App {
     for (const id of ['v3play', 'v3restart', 'v3preset', 'v3tilt'])
       (this.el(id) as HTMLButtonElement | HTMLSelectElement | HTMLInputElement).disabled = this.failed3d;
     const play = this.el('v3play');
-    play.textContent = v?.playing ? 'Pause' : 'Play';
+    play.textContent = v?.playing ? t('Pause') : t('Play');
     play.setAttribute('aria-pressed', String(!!v?.playing));
     this.el<HTMLInputElement>('v3tilt').value = '0';
   }
@@ -659,12 +670,24 @@ export class App {
     const pct = (x: number) => (total > 0 ? (x / total) * 100 : 0);
     const rtf = v.realTimeFactor?.() ?? 0;
     const prefix = v.live
-      ? `Live: ${rtf > 0 ? `${rtf.toFixed(2)}x real time, ` : ''}${v.finished ? 'finished, ' : ''}`
+      ? t('Live: {speed}{done}', {
+          speed: rtf > 0 ? t('{rtf}x real time, ', { rtf: rtf.toFixed(2) }) : '',
+          done: v.finished ? t('finished, ') : '',
+        })
       : '';
     this.el('v3info').textContent =
-      `${prefix}t = ${v.time.toFixed(1)} s, tilt ${v.angleDeg().toFixed(1)} deg, poured ${total.toFixed(0)} mL` +
+      t('{prefix}t = {time} s, tilt {angle} deg, poured {ml} mL', {
+        prefix,
+        time: v.time.toFixed(1),
+        angle: v.angleDeg().toFixed(1),
+        ml: total.toFixed(0),
+      }) +
       (total > 0
-        ? `: ${pct(p[0]).toFixed(0)} % bottom, ${pct(p[1]).toFixed(0)} % middle, ${pct(p[2]).toFixed(0)} % top`
+        ? t(': {bottom} % bottom, {middle} % middle, {top} % top', {
+            bottom: pct(p[0]).toFixed(0),
+            middle: pct(p[1]).toFixed(0),
+            top: pct(p[2]).toFixed(0),
+          })
         : '');
     const spans = this.el('v3bar').querySelectorAll('span');
     p.forEach((x, k) => ((spans[k] as HTMLElement).style.width = `${pct(x)}%`));
@@ -681,13 +704,23 @@ export class App {
       const b = m.bins[i];
       if (!b) return null;
       const tot = b.byOrigin.reduce((a, c) => a + c, 0);
-      const parts = b.byOrigin.map((v, k) => `${names[k]} ${((v / tot) * 100).toFixed(0)}%`).join(', ');
-      return `${(b.from * 1e6).toFixed(0)}-${(b.to * 1e6).toFixed(0)} mL${b.partial ? ' (partial)' : ''}: ${parts}`;
+      const parts = list(
+        b.byOrigin.map((v, k) => `${t(names[k])} ${((v / tot) * 100).toFixed(0)}%`),
+      );
+      return t('{from}-{to} mL{partial}: {parts}', {
+        from: (b.from * 1e6).toFixed(0),
+        to: (b.to * 1e6).toFixed(0),
+        partial: b.partial ? t(' (partial)') : '',
+        parts,
+      });
     }
     if (id === 'biasChart') {
       const k = Math.min(names.length - 1, Math.floor(xFrac * names.length));
       const v = m.composition.bias?.[k];
-      return `${names[k]}: B = ${v === null || v === undefined ? 'n/a' : v.toFixed(2)}`;
+      return t('{layer}: B = {b}', {
+        layer: t(names[k]),
+        b: v === null || v === undefined ? t('n/a') : v.toFixed(2),
+      });
     }
     return null;
   }
@@ -726,7 +759,7 @@ export class App {
     if (!r) this.sound.setPourIntensity(0);
     this.post({ type: r ? 'play' : 'pause' });
     const b = this.el<HTMLButtonElement>('play');
-    b.textContent = r ? 'Pause' : 'Play';
+    b.textContent = r ? t('Pause') : t('Play');
     b.setAttribute('aria-pressed', String(r));
     this.el<HTMLInputElement>('scrub').disabled = r || this.frames.length === 0;
     if (r) this.el('prompt').hidden = true;
@@ -749,7 +782,13 @@ export class App {
         this.storeFrame(m.snapshot);
         this.buildLegend();
         this.setStatus(
-          `Ready: ${m.info.n} parcels, grid ${m.info.nx}x${m.info.ny}, cell ${(m.info.h * 1000).toFixed(1)} mm. ${this.d.reducedMotion ? 'Reduced motion: press Play to start.' : ''}`.trim(),
+          t('Ready: {n} parcels, grid {nx}x{ny}, cell {mm} mm. {reduced}', {
+            n: m.info.n,
+            nx: m.info.nx,
+            ny: m.info.ny,
+            mm: (m.info.h * 1000).toFixed(1),
+            reduced: this.d.reducedMotion ? t('Reduced motion: press Play to start.') : '',
+          }).trim(),
         );
         this.updatePanels();
         this.render();
@@ -780,7 +819,7 @@ export class App {
         this.lastError = m.message;
         this.pending = false;
         this.setRunning(false);
-        this.setStatus(`Error: ${m.message}`);
+        this.setStatus(t('Error: {message}', { message: m.message }));
         break;
     }
   }
@@ -812,8 +851,10 @@ export class App {
     const m = this.metrics;
     const names = this.info.bandNames;
     const comp = m.composition.dischargedFractions
-      ? m.composition.dischargedFractions.map((f, k) => `${names[k]} ${(f * 100).toFixed(0)}%`).join(', ')
-      : 'none';
+      ? list(
+          m.composition.dischargedFractions.map((f, k) => `${t(names[k])} ${(f * 100).toFixed(0)}%`),
+        )
+      : t('none');
     const fmt = (v: number | null) => (v === null ? 'n/a' : v.toFixed(3));
     this.runs.push({
       name: this.info.config.name,
@@ -834,10 +875,20 @@ export class App {
     if (!d || !this.info) return;
     const rt =
       this.running && this.realtimeFactor < 0.95
-        ? ` (computing at ${(this.realtimeFactor * 100).toFixed(0)}% of the chosen speed)`
+        ? t(' (computing at {pct}% of the chosen speed)', {
+            pct: (this.realtimeFactor * 100).toFixed(0),
+          })
         : '';
     this.setStatus(
-      `t = ${d.time.toFixed(2)} s of ${this.info.config.duration} s, tilt ${d.angleDeg.toFixed(1)} deg (${d.phase}), poured ${(d.volumeDischarged * 1e6).toFixed(0)} mL${rt}${this.finished ? ' - finished' : ''}`,
+      t('t = {time} s of {duration} s, tilt {angle} deg ({phase}), poured {ml} mL{rt}{done}', {
+        time: d.time.toFixed(2),
+        duration: this.info.config.duration,
+        angle: d.angleDeg.toFixed(1),
+        phase: t(d.phase),
+        ml: (d.volumeDischarged * 1e6).toFixed(0),
+        rt,
+        done: this.finished ? t(' - finished') : '',
+      }),
     );
   }
 
@@ -870,13 +921,18 @@ export class App {
       sw.className = 'swatch';
       sw.style.background = `var(--origin-${k % 3})`;
       li.appendChild(sw);
-      li.appendChild(this.d.doc.createTextNode(`started in ${n} third (${markers[k % 3]} marker)`));
+      li.appendChild(
+        this.d.doc.createTextNode(
+          t('started in {layer} third ({marker} marker)', { layer: t(n), marker: t(markers[k % 3]) }),
+        ),
+      );
       ul.appendChild(li);
     });
     const li = this.d.doc.createElement('li');
     li.className = 'legend-note';
-    li.textContent =
-      'Pathlines: trails of 30 sample parcels since the start, drawn relative to the pot (they move with it). Solid dot = where the parcel is now; hollow ring = where it left through the lip. The dashed line is the lip section that counts poured liquid.';
+    li.textContent = t(
+      'Pathlines: trails of 30 sample parcels since the start, drawn relative to the pot (they move with it). Solid dot = where the parcel is now; hollow ring = where it left through the lip. The dashed line is the lip section that counts poured liquid.',
+    );
     ul.appendChild(li);
   }
 
@@ -955,8 +1011,9 @@ export class App {
       theme,
     );
     if (frame)
-      this.el('scrubTime').textContent =
-        `${frame.time.toFixed(2)} s (stored frame; charts and tables show latest results)`;
+      this.el('scrubTime').textContent = t('{time} s (stored frame; charts and tables show latest results)', {
+        time: frame.time.toFixed(2),
+      });
     else this.el('scrubTime').textContent = `${snap.time.toFixed(2)} s`;
 
     const im = this.el<HTMLCanvasElement>('initialMap');
@@ -1040,7 +1097,7 @@ export class App {
   private table(head: string[], rows: (string | number)[][], caption: string): string {
     const esc = (s: string | number) =>
       String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
-    return `<table><caption class="hint">${esc(caption)}</caption><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows
+    return `<table><caption class="hint">${esc(t(caption))}</caption><thead><tr>${head.map((h) => `<th scope="col">${esc(t(h))}</th>`).join('')}</tr></thead><tbody>${rows
       .map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`)
       .join('')}</tbody></table>`;
   }
@@ -1112,7 +1169,7 @@ export class App {
         'Target / overshoot',
         cfg.motion.targetVolume > 0
           ? `${ml(cfg.motion.targetVolume)} / ${ml(d.volumeDischarged - cfg.motion.targetVolume)}`
-          : 'no target',
+          : t('no target'),
       ],
       ['Spilled', ml(d.volumeSpilled)],
       ['Unaccounted (lost)', ml(d.volumeLost)],
@@ -1124,7 +1181,7 @@ export class App {
       ['Pressure iterations (max)', `${d.pressureIterations} (${d.pressureIterationsMax})`],
       [
         'Pressure residual',
-        `${d.pressureResidual.toExponential(2)} 1/s ${d.pressureConverged ? '(converged)' : '(NOT converged)'}`,
+        `${d.pressureResidual.toExponential(2)} 1/s ${d.pressureConverged ? t('(converged)') : t('(NOT converged)')}`,
       ],
       ['Pressure failures', String(d.pressureFailures)],
       [
@@ -1139,19 +1196,21 @@ export class App {
         `${cfg.densityCorrection}, moved ${d.densityCorrectionDisplacement.toFixed(3)} m total`,
       ],
       ['Wall collisions', `${d.collisionCorrections}, ${d.collisionDisplacement.toFixed(3)} m total`],
-      ['Wall treatment', 'free-slip, voxelised'],
-      ['Viscosity', cfg.viscosity ? `${cfg.kinematicViscosity.toExponential(2)} m2/s (explicit)` : 'off'],
-      ['Thermal mode', cfg.thermal.mode],
+      ['Wall treatment', t('free-slip, voxelised')],
+      ['Viscosity', cfg.viscosity ? `${cfg.kinematicViscosity.toExponential(2)} m2/s (${t('explicit')})` : t('off')],
+      ['Thermal mode', t(cfg.thermal.mode)],
       ['Thermal diffusivity', `${cfg.thermalDiffusivity.toExponential(2)} m2/s`],
       [
         'Mean temperature',
-        cfg.thermal.mode === 'off' ? 'n/a' : `${(d.meanTemperature - 273.15).toFixed(2)} degC`,
+        cfg.thermal.mode === 'off' ? t('n/a') : `${(d.meanTemperature - 273.15).toFixed(2)} degC`,
       ],
       ['Max speed', `${d.maxSpeed.toFixed(3)} m/s`],
       ['Compute per frame', `${d.wallClockMsLastAdvance.toFixed(1)} ms`],
       ['Model version', `app ${this.d.version}`],
     ];
-    this.el('diagList').innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+    this.el('diagList').innerHTML = rows
+      .map(([k, v]) => `<dt>${t(k)}</dt><dd>${v}</dd>`)
+      .join('');
   }
 
   private renderComparison(): void {

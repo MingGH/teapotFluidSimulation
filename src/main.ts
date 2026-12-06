@@ -6,6 +6,21 @@
 import { App, type WorkerLike } from './ui/app';
 import type { Ctx2D } from './render/scene';
 import type { LivePreset } from './view3d/live';
+import { initI18n, setLocale } from './i18n/index';
+
+const locale = initI18n();
+const langButton = document.getElementById('langToggle') as HTMLButtonElement | null;
+if (langButton) {
+  langButton.textContent = locale === 'zh' ? 'English' : '中文';
+  langButton.title =
+    locale === 'zh'
+      ? 'Switch the interface language between Simplified Chinese and English. (Reloads the current run.)'
+      : '在简体中文和英文之间切换界面语言（会重新加载当前实验）。';
+  langButton.addEventListener('click', () => {
+    setLocale(locale === 'zh' ? 'en' : 'zh');
+    location.reload();
+  });
+}
 
 const worker = new Worker(new URL('./worker/simulation.worker.ts', import.meta.url), { type: 'module' });
 

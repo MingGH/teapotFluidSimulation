@@ -244,6 +244,8 @@ export function mixingReport(s: ParcelState, scales = DEFAULT_SCALES): MixingRep
   };
 }
 
+import { list, t } from '../i18n/index';
+
 /** Plain-language summary answering the two questions, derived only from measured numbers. */
 export function summarize(
   comp: OriginComposition,
@@ -254,17 +256,31 @@ export function summarize(
 ): string[] {
   const out: string[] = [];
   if (!comp.dischargedFractions || comp.dischargedVolume <= 0) {
-    out.push('No liquid has left through the spout or lip yet.');
+    out.push(t('No liquid has left through the spout or lip yet.'));
   } else {
     const ml = comp.dischargedVolume * 1e6;
-    const parts = comp.dischargedFractions.map((f, k) => `${(f * 100).toFixed(0)}% ${bandNames[k]}`);
-    out.push(`Where did the cup's liquid start? Of ${ml.toFixed(0)} mL poured: ${parts.join(', ')}.`);
+    const parts = comp.dischargedFractions.map((f, k) =>
+      t('{pct}% {layer}', { pct: (f * 100).toFixed(0), layer: t(bandNames[k]) }),
+    );
+    out.push(
+      t("Where did the cup's liquid start? Of {ml} mL poured: {parts}.", {
+        ml: ml.toFixed(0),
+        parts: list(parts),
+      }),
+    );
     if (targetMl > 0) {
       const over = ml - targetMl;
       out.push(
         final
-          ? `Target ${targetMl.toFixed(0)} mL; actual ${ml.toFixed(0)} mL (${over >= 0 ? '+' : ''}${over.toFixed(0)} mL).`
-          : `Target ${targetMl.toFixed(0)} mL; poured so far ${ml.toFixed(0)} mL.`,
+          ? t('Target {target} mL; actual {ml} mL ({over} mL).', {
+              target: targetMl.toFixed(0),
+              ml: ml.toFixed(0),
+              over: `${over >= 0 ? '+' : ''}${over.toFixed(0)}`,
+            })
+          : t('Target {target} mL; poured so far {ml} mL.', {
+              target: targetMl.toFixed(0),
+              ml: ml.toFixed(0),
+            }),
       );
     }
     if (comp.bias) {
@@ -273,7 +289,10 @@ export function summarize(
         if ((b ?? 0) > (comp.bias![maxK] ?? 0)) maxK = k;
       });
       out.push(
-        `Most over-represented origin: ${bandNames[maxK]} (B = ${(comp.bias[maxK] ?? 0).toFixed(2)}; B = 1 means proportional sampling).`,
+        t('Most over-represented origin: {layer} (B = {b}; B = 1 means proportional sampling).', {
+          layer: t(bandNames[maxK]),
+          b: (comp.bias[maxK] ?? 0).toFixed(2),
+        }),
       );
     }
   }
@@ -283,12 +302,21 @@ export function summarize(
     const ratio = sNow / sInit;
     const verdict =
       ratio > 0.8
-        ? 'the liquid left behind stayed largely layered'
+        ? t('the liquid left behind stayed largely layered')
         : ratio > 0.4
-          ? 'the liquid left behind was partly rearranged'
-          : 'the liquid left behind was substantially rearranged';
+          ? t('the liquid left behind was partly rearranged')
+          : t('the liquid left behind was substantially rearranged');
     out.push(
-      `What happened to the rest? For the parcels still in the pot, segregation at the ${(mix.scales[1] * 100).toFixed(0)} cm scale went from ${sInit.toFixed(3)} to ${sNow.toFixed(3)} (ratio ${ratio.toFixed(2)}): ${verdict} at this scale.`,
+      t(
+        'What happened to the rest? For the parcels still in the pot, segregation at the {cm} cm scale went from {initial} to {now} (ratio {ratio}): {verdict} at this scale.',
+        {
+          cm: (mix.scales[1] * 100).toFixed(0),
+          initial: sInit.toFixed(3),
+          now: sNow.toFixed(3),
+          ratio: ratio.toFixed(2),
+          verdict,
+        },
+      ),
     );
   }
   return out;

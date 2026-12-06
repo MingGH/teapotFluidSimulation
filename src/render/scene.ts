@@ -5,6 +5,7 @@
 // changes labels or metrics). Drawing uses a minimal context interface so it can be tested.
 
 import { drawDenseOrigins } from './dense';
+import { t } from '../i18n/index';
 import { makePose, localToWorld } from '../sim/vessel';
 import { STATUS_DISCHARGED, STATUS_IN_POT, type RenderSnapshot } from '../sim/types';
 import type { StaticInfo } from '../worker/host';
@@ -347,7 +348,7 @@ export function drawGlass(
   ctx.textBaseline = 'top';
   ctx.fillText(`${(total * 1e6).toFixed(0)} mL`, x + w / 2, y + h + 6);
   ctx.fillStyle = theme.muted;
-  ctx.fillText('glass (accounting only)', x + w / 2, y + h + 22);
+  ctx.fillText(t('glass (accounting only)'), x + w / 2, y + h + 22);
   void names;
   ctx.restore();
 }
