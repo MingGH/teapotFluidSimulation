@@ -1,144 +1,145 @@
-# PourLab: where does poured tea come from?
+# PourLab：倒出去的茶来自哪里？
 
-> Historical specification, written before implementation. Its unchecked tasks are preserved.
-> See [requirements](requirements.md) for current evidence and [plan](plan.md) for delivery status.
+> 中文译本（2026 年 12 月）：由 PourLab 中文版维护者译自上游英文原文；代码标识符、命令与文献标题保留英文。如与上游英文版有出入，以上游为准。
 
-## 1. Purpose and handoff
+> 历史规格，写于实现之前。其中未勾选的任务保持原样。当前证据见[需求](requirements.md)，交付状态见[计划](plan.md)。
 
-Build an interactive browser experiment that answers a surprisingly difficult everyday question: **when we pour tea, which parts of the liquid leave, which parts replace them, and how much does pouring mix what remains?**
+## 1. 目的与交接
 
-This document is the product vision, physics explanation, research starting point, implementation specification, validation plan, and task backlog. It is intended to be handed directly to a coding agent. The current deliverable is this plan; no application, simulation results, repository, or deployment is claimed to exist yet.
+构建一个可交互的浏览器实验，回答一个看似平常却相当困难的问题：**倒茶时，液体的哪些部分离开，哪些部分补上它们的位置，倾倒又会在多大程度上把剩下的茶搅匀？**
 
-Research checked: 8 November 2026. Recommendations below are engineering choices, not findings from an already validated teapot simulation. Source numbers refer to the bibliography at the end.
+本文档同时是产品愿景、物理说明、研究起点、实现规格、验证计划与任务清单。它可以直接交给编码代理执行。当前交付物就是这份计划；此处并不声称已有应用、模拟结果、代码仓库或部署存在。
 
-### The user's motivating scenario
+研究核查日期：2026 年 11 月 8 日。下文建议属于工程选择，并非来自某个已验证茶壶模拟的结论。文献编号对应文末书目。
 
-- A transparent glass teapot contains approximately 1.5 litres of tea.
-- Water was initially boiling and has cooled to roughly 70 °C.
-- A person tilts the pot and pours approximately 400 mL into a glass.
-- They want to see whether the liquid comes mainly from near the outlet, from the surface, from the bottom, or from throughout the pot.
-- They want to know whether this action meaningfully stirs the remaining tea.
-- The result should be attractive, interactive, runnable in Firefox and Chrome, and publishable as a static GitHub Pages site.
+### 用户的初始场景
 
-Interpretation: assume “1.5 litres” refers to the initial liquid amount. Treat the tea bag as optional; its size, presence during pouring, and position remain unspecified. A 1.5 L liquid fill requires a larger vessel with headspace. Do not silently equate nominal pot capacity with liquid fill.
+- 一只透明玻璃茶壶装有约 1.5 升茶。
+- 水起初沸腾，现已冷却到约 70 °C。
+- 一个人倾斜壶身，向玻璃杯中倒入约 400 mL。
+- 用户想看出液体主要来自出口附近、液面、底部，还是来自整只壶。
+- 用户想知道这个动作是否显著搅动了剩余的茶。
+- 结果应当观感良好、可交互，能在 Firefox 与 Chrome 中运行，并能作为静态 GitHub Pages 站点发布。
 
-### Core deliverable
+解读：假定「1.5 升」指初始液量。茶包视为可选项；其尺寸、倾倒时是否留在壶内、位置均未指定。1.5 L 液量需要更大的容器并留出顶部空间。不要把壶的公称容量与液量默认为同一回事。
 
-A visitor can press **Pour 400 mL**, watch coloured fluid parcels move through a transparent vessel, and inspect a measured origin breakdown of the discharged liquid. They can compare pouring with leaving the pot still and with tilting it without spilling. The app explains the limits of the model beside the results.
+### 核心交付物
 
-The best first version is a **2D incompressible free-surface liquid simulation using a hybrid PIC/FLIP particle-and-grid method**, with physical units, repeatable motion, material labels, and diagnostics. It is a qualitative scientific instrument under development, not a calibrated digital twin of the user's pot. The extended research and implementation decision in section 18 retain this baseline, add a controlled APIC comparison, and specify exactly which results answer the original question.
+访客可以点击 **倒出 400 mL**（Pour 400 mL），观看带颜色的流体微团在透明容器中运动，并查看流出液体按来源分解的实测结果。访客可以把倾倒与静置、以及不溢出的空倾作对比。应用在结果旁边说明模型的局限。
 
-## 2. Answers to the physical questions
+最佳的第一版是**采用混合 PIC/FLIP 粒子—网格方法的二维不可压缩自由液面液体模拟**，带物理单位、可重复运动、物质标签与诊断信息。它是一件开发中的定性科学仪器，并非用户那只壶的标定数字孪生。第 18 节的延伸研究与实现决策保留这一基线，增加受控的 APIC 对比，并明确哪些结果才能回答最初的问题。
 
-### Is only the water beside the outlet affected?
+## 2. 物理问题的回答
 
-No. The water crossing the outlet at an instant is locally beside that outlet, but it has arrived there along a trajectory. As liquid leaves, the interior velocity and pressure fields evolve throughout the connected body of water. Other liquid moves toward the discharge path, the free surface falls and changes shape, and tilting the vessel drives additional motion.
+### 只有出口附近的水受到影响吗？
 
-The replacement is not a rigid queue in which the next-nearest molecule always leaves next. The full velocity field determines trajectories. Regions can feed the outlet directly, recirculate, or move comparatively little. Incompressibility means the liquid approximately preserves volume locally; it does not mean every part moves equally fast. Air enters the headspace through the open top or vent as liquid leaves. A blocked vent introduces a different, potentially glugging, problem outside the first model. [1]
+并非如此。某一瞬间穿过出口的水在局部确实位于出口旁，但它是沿某条轨迹到达那里的。随着液体流出，内部的速度场与压力场在整个连通水体中演化。其他液体会朝出流路径移动，自由液面下降并改变形状，倾斜容器还会驱动额外运动。
 
-### Does the liquid come mainly from the surface or the bottom?
+补充过程不是刚性队列，并非离出口次近的分子一定紧接着流出。轨迹由完整速度场决定。不同区域可能直接供给出口、参与回流，或相对少动。不可压缩指液体在局部近似保持体积，并非各部分以相同速度运动。液体流出时，空气经敞开的顶部或通气孔进入顶部空间。通气孔堵塞会引出另一种可能发出咕嘟声的问题，已超出第一版模型的范围。[1]
 
-There is no universal answer. An open mug pours over a rim; a teapot can have a spout whose inlet connects much lower in the body. These are materially different geometries. Initially, liquid already in a filled spout can leave first. Subsequent sources depend on inlet height, fill, spout resistance, tilt history, and internal circulation.
+### 液体主要来自液面还是底部？
 
-Surface-origin liquid is not guaranteed to leave first through a low inlet. Conversely, a low inlet does not guarantee that a whole bottom layer drains before anything else. Label initial regions and measure their trajectories rather than choosing either answer in advance.
+没有放之四海皆准的答案。敞口的杯子从杯沿倾倒；茶壶的壶嘴入口可能连到壶身低得多的地方。这两类几何实质不同。起初，已经留在充满壶嘴中的液体可以先流出。之后的来源取决于入口高度、装液量、壶嘴阻力、倾斜历史与内部环流。
 
-### Does pouring create currents?
+来自液面的液体，并不保证会最先从低处入口流出。反过来说，入口低也不保证整个底层会在其他部分之前排空。应当给初始区域打标签并测量它们的轨迹，而不是事先选定其中一种答案。
 
-Yes. Gravity, pressure gradients, moving boundaries, inertia, and viscous stresses drive flow. Starting and stopping the tilt can generate sloshing; walls and the spout redirect flow. Returning the pot upright may rearrange the liquid further. A gentle pour can move liquid along relatively orderly paths, while a rapid motion can create stronger deformation and circulation. Greater visible motion does not automatically imply uniform mixing. [1]
+### 倾倒会产生水流吗？
 
-### Is 70 °C tea uniform in temperature?
+会。重力、压力梯度、运动边界、惯性与黏性应力都驱动流动。倾斜的启动与停止可能激起晃荡；壁面与壶嘴会改变流向。把壶回正可能进一步重排液体。轻缓的倾倒会让液体沿相对有序的路径运动，而快速动作会造成更强的形变与环流。可见运动更剧烈，并不自动意味着混合得更均匀。[1]
 
-A temperature reading of 70 °C does not establish that every part is 70 °C. The answer depends on how the water was added, the waiting time, the glass and surroundings, lid state, evaporation, and existing currents.
+### 70 °C 的茶温度是均匀的吗？
 
-At these temperatures, warmer water is generally less dense. Cooling at walls and at the free surface can generate descending cooler fluid and compensating circulation. Warm-over-cool layering can resist vertical overturning; surface cooling can destabilize such a layer. A real cooling pot can have both boundary currents and regions with smaller gradients. Do not assume either a perfectly stationary temperature gradient or perfectly uniform water. [4, 5]
+测到 70 °C 并不能说明每一处都是 70 °C。答案取决于水是如何加入的、等待了多久、玻璃与环境的状态、壶盖状态、蒸发以及已有的水流。
 
-Heat and dissolved tea do not diffuse at the same rate. A visually uniform temperature is not proof that tea concentration is uniform. An initial uniform-temperature simulation is useful for isolating pouring, but it deliberately omits thermal convection.
+在此温度区间内，较暖的水通常密度较小。壁面与自由液面处的冷却会产生下行的冷水与补偿性环流。暖水压在冷水之上的分层会阻碍垂向翻转；表面冷却则可能使这种分层失稳。真实的冷却水壶既可能有边界流，也可能有温度梯度较小的区域。不要假定存在完全静止的温度梯度，也不要假定水完全均匀。[4, 5]
 
-### Does pouring stir the entire pot?
+热量与溶入的茶并不以相同速率扩散。温度看起来均匀，并不能证明茶浓度均匀。初始温度均匀的模拟有助于把倾倒这一因素单独隔离出来，但它有意忽略了热对流。
 
-It can redistribute and mix liquid, but the amount is an empirical question for a specified geometry and motion. Some regions may exchange strongly while others remain comparatively isolated. The answer should be reported as measurements for particular scenarios, not a universal percentage.
+### 倾倒会搅动整只壶吗？
 
-Separate four concepts:
+它可以重排并混合液体，但幅度是一个针对特定几何与动作的实测问题。有些区域之间交换强烈，有些区域则相对孤立。答案应按特定场景下的测量结果给出，而不是一个通用百分比。
 
-| Concept | What it means | What to measure |
+区分四个概念：
+
+| 概念 | 含义 | 测量对象 |
 |---|---|---|
-| Advection | Liquid parcels change position | Trajectories and origin-to-destination maps |
-| Stirring | Flow stretches, folds, and interleaves material | Regional exchange and coarse-scale composition |
-| Molecular mixing | Diffusion smooths concentration differences | A concentration field with an explicit diffusivity |
-| Selective removal | A region disproportionately exits the pot | Discharge composition versus starting composition |
+| 平流 | 流体微团改变位置 | 轨迹，以及来源到去向的映射 |
+| 搅动 | 流动拉伸、折叠并交错物质 | 区域间交换与粗尺度成分 |
+| 分子混合 | 扩散抹平浓度差异 | 带显式扩散系数的浓度场 |
+| 选择性移除 | 某个区域不成比例地离开壶 | 出流成分与起始成分的对比 |
 
-Without diffusion, an ideal material label stays attached to its parcel even if the parcels become finely interleaved. A software solver can also blur colours numerically. Neither a pretty swirl nor a smoother image alone demonstrates molecular mixing.
+在没有扩散时，理想的物质标签会始终附着在其流体微团上，即使微团已被细密地交错。软件求解器也可能在数值上把颜色模糊掉。漂亮的漩涡或更平滑的图像本身都不能证明发生了分子混合。
 
-### Is the receiving glass relevant?
+### 承接的玻璃杯有影响吗？
 
-Yes, but it is a separate control volume. The incoming jet can mix the collected liquid even when the pot retains substantial stratification. First answer where the discharged liquid came from and what happens inside the pot. Simulating the receiving glass is a later extension. In version 1, show a collector composition graphic explicitly labelled as an accounting view, not simulated cup flow.
+有影响，但它是一个独立的控制体。即使壶内仍保持明显分层，注入的液流也会把杯中已收集的液体搅动。首先要回答流出液体来自哪里，以及壶内发生了什么。模拟承接的玻璃杯属于后续扩展。在第 1 版中，可以显示承接成分的图形，但要明确标注它是记账视图，而非模拟的杯中流动。
 
-### Has this already been studied?
+### 这个问题已有研究吗？
 
-There is relevant literature on free-surface flows, mixing, thermal convection, selective withdrawal, and pouring. The commonly named **teapot effect** concerns liquid adhering to the outside of a spout or edge instead of detaching cleanly; it does not directly answer which interior regions mix during a 400 mL pour. Studies on liquid poured into another liquid address jet-driven mixing in the receiving container, another related but distinct question. [6, 7]
+关于自由液面流动、混合、热对流、选择性取水与倾倒，已有相关文献。通常所说的**茶壶效应（teapot effect）**指液体附着在壶嘴或边缘的外壁、未能干净脱离；它并不直接回答倾倒 400 mL 时内部哪些区域发生了混合。把液体倒入另一种液体的研究讨论的是承接容器中由射流驱动的混合，这是另一个相关但不同的问题。[6, 7]
 
-The research conducted for this brief did not establish a directly matching quantitative study for a 1.5 L glass teapot at 70 °C pouring 400 mL. This is a limited search outcome, not a claim that no such study exists. Do not import a mixing percentage from a superficially similar paper.
+为本文所做的研究，未能找到针对 1.5 L 玻璃茶壶、70 °C、倾倒 400 mL 这一情形的直接对应定量研究。这只是检索范围有限的结果，并不意味着此类研究不存在。不要从表面上相似的论文中直接搬用混合百分比。
 
-## 3. Questions the app must make testable
+## 3. 应用必须使其可检验的问题
 
-1. What fraction of the discharged 400 mL began in each initial layer or region?
-2. How does the origin composition change through the first, middle, and final portions of the pour?
-3. How much exchange occurs between interior regions among the liquid that remains?
-4. Does returning upright contribute more rearrangement than the outward tilt?
-5. How do slow and fast pours differ when they discharge the same volume?
-6. How does a rim-pouring vessel differ from a low-inlet spout?
-7. How do stable temperature layering and cooling-induced convection change the answer?
-8. How much of an apparent result changes with numerical resolution, dissipation, and sampling scale?
+1. 流出的 400 mL 中，各部分起初位于哪个初始分层或区域，各占多少比例？
+2. 在倾倒的前段、中段与末段，来源成分如何变化？
+3. 在留下的液体中，内部各区域之间发生了多少交换？
+4. 回正过程造成的重排，是否比向外倾斜更多？
+5. 在流出体积相同时，慢速与快速倾倒有何差别？
+6. 从壶沿倾倒的容器，与低入口壶嘴的容器，有何差别？
+7. 稳定的温度分层与冷却引起的对流，会如何改变结论？
+8. 表面上的结果中，有多少会随数值分辨率、耗散与采样尺度而改变？
 
-Working hypotheses to test, not conclusions: outlet geometry changes origin bias; tilt acceleration matters; a visually quiet bulk can feed the outlet; repeated tilting can increase exchange; buoyancy can alter transport; some apparent homogenization can be selective removal rather than stirring.
+以下是待检验的工作假设，而非结论：出口几何会改变来源偏置；倾斜加速度有影响；看起来安静的主体液体也可能供给出口；反复倾斜会增加交换；浮力会改变输运；某些表观的均匀化其实是选择性移除，而非搅动。
 
-## 4. Scope and release stages
+## 4. 范围与发布阶段
 
-### Version 1: an honest, compelling mechanical experiment
+### 第 1 版：一个诚实且有说服力的力学实验
 
-Include a 2D cross-section, uniform-density liquid, an open free surface, prescribed vessel motion, a functional spout or rim, material-origin colours, target-volume pouring, replay, charts, exports, and a no-pour control. Use gravity and a pressure solve; particles must not follow hand-authored paths.
+包含二维截面、均匀密度液体、敞开的自由液面、规定的容器运动、可用的壶嘴或壶沿、按物质来源着色、按目标体积倾倒、回放、图表、导出，以及「不倾倒」对照组。应使用重力与压力求解；粒子不得沿手工编写的路径运动。
 
-Exclude boiling, evaporation, tea extraction chemistry, full air dynamics, sealed lids, surface wetting and drips, flexible tea bags, physically simulated receiving-cup mixing, and claims of quantitatively accurate 3D tea behaviour. These exclusions must be visible in an accessible model panel.
+排除沸腾、蒸发、茶叶萃取化学、完整空气动力学、密封壶盖、表面浸润与滴落、柔性茶包、物理模拟的承接杯混合，以及对三维茶行为作定量准确性的声明。这些排除项必须在可访问的模型面板中可见。
 
-### Version 2: thermal and experimental comparison
+### 第 2 版：热学与实验对比
 
-Add temperature transport, thermal diffusion, Boussinesq buoyancy for modest temperature differences, configurable wall/surface cooling, and comparison with filmed experiments. A passive temperature colour mode may precede this, but must state that temperature does not yet affect motion.
+加入温度输运、热扩散、适用于温和温差的 Boussinesq 浮力、可配置的壁面/表面冷却，以及与实拍实验的对比。被动温度着色模式可以先于这些出现，但必须说明温度尚未影响运动。
 
-### Version 3: higher-fidelity reference
+### 第 3 版：更高保真的参照
 
-Compare selected scenarios with a converged 3D offline solver and measured real-vessel experiments. Browser playback of precomputed results is acceptable and should be labelled as playback. A browser WebGPU or WebAssembly backend is an optimization option after the baseline works, not a prerequisite.
+用收敛的三维离线求解器与真实容器的实测实验，对选定场景进行对比。在浏览器中回放预先算好的结果是可以接受的，但应标注为回放。浏览器的 WebGPU 或 WebAssembly 后端是基线可用之后的优化选项，并非前提条件。
 
-## 5. Methods and existing tools
+## 5. 方法与现有工具
 
-Finite elements are possible for fluid simulation, but free-surface tracking, moving geometry, and browser integration add substantial work. There is no reason to require finite elements specifically for this question.
+流体模拟可以使用有限元，但自由液面追踪、运动几何与浏览器集成会带来大量额外工作。针对这个问题，没有理由特意要求使用有限元。
 
-| Approach or tool | Benefit | Principal issue | Decision |
+| 方法或工具 | 优点 | 主要问题 | 决定 |
 |---|---|---|---|
-| Hybrid PIC/FLIP on a staggered grid | Pressure projection plus parcels whose origins can be tracked | Moving walls, free surfaces, and transfer noise need care | Recommended first implementation |
-| SPH / incompressible SPH | Particle identity and free surfaces fit the visual question | Boundary consistency, density errors, neighbour search, and solver tuning | Credible alternative if a suitable tested implementation is available |
-| Position-based fluids | Useful for robust interactive visuals | Constraint settings can distort physical interpretation | Optional demo route; not the default quantitative route |
-| Grid finite-volume + VOF | Strong route for conservation and interface tracking | More implementation work for an interactive browser product | Offline reference or later upgrade |
-| Finite element + interface tracking | Flexible discretization and multiphysics | Larger engineering scope | Not required for the first release |
-| Fixed-domain smoke/dye effects | Often visually attractive and fast | May lack an actual liquid surface and moving-container physics | Reject as the core simulation |
-| Rigid-body engines | Useful for solid motion | Rigid particles are not incompressible water | Do not substitute for a liquid solver |
+| 交错网格上的混合 PIC/FLIP | 压力投影，加上可追踪来源的流体微团 | 运动壁面、自由液面与传输噪声需要小心处理 | 推荐作为首个实现 |
+| SPH / 不可压缩 SPH | 粒子身份与自由液面契合这一可视化问题 | 边界一致性、密度误差、邻域搜索与求解器调参 | 若有经过测试的合适实现，是可信的替代方案 |
+| 基于位置的流体 | 适合稳健的交互式视觉效果 | 约束参数设置可能扭曲物理解释 | 可选的演示路线；不是默认的定量路线 |
+| 网格有限体积 + VOF | 在守恒与界面追踪方面是强路线 | 对交互式浏览器产品而言实现工作量更大 | 离线参照或后续升级 |
+| 有限元 + 界面追踪 | 离散化灵活，便于多物理场 | 工程范围更大 | 首个版本不要求 |
+| 固定域的烟雾/染料效果 | 往往视觉好看且速度快 | 可能缺少真正的液面与运动容器物理 | 不作为核心模拟 |
+| 刚体引擎 | 适用于固体运动 | 刚性粒子不是不可压缩的水 | 不得替代液体求解器 |
 
-**Ten Minute Physics:** a browser FLIP demonstration and teaching material provide a practical starting reference. They demonstrate feasibility, not validated pouring or mixing. The episode 18 HTML source inspected during follow-up research contains an MIT license header. Preserve its copyright and license notices, and record the exact revision incorporated. [2]
+**Ten Minute Physics：** 一个浏览器 FLIP 演示与教学材料提供了实用的起步参照。它们证明的是可行性，而非经过验证的倾倒或混合。后续研究时查看的第 18 集 HTML 源码带有 MIT 许可证声明。使用时应保留其版权与许可证声明，并记录所引入的确切修订版本。[2]
 
-**SPlisHSPlasH:** an established SPH research library with multiple incompressibility solvers, 2D/3D support, and particle export. Its documentation states an MIT license. Consider it for offline reference work; do not assume it is a drop-in browser package or that an untested WebAssembly port will be quick. [3]
+**SPlisHSPlasH：** 一个成熟的 SPH 研究库，提供多种不可压缩求解器、二维/三维支持与粒子导出。其文档标明 MIT 许可证。可考虑用于离线参照工作；不要假定它是可直接用于浏览器的现成包，也不要假定未经测试的 WebAssembly 移植会很快完成。[3]
 
-**Basilisk:** provides an incompressible Navier–Stokes solver and examples with two-phase flow. A candidate for specialist reference computations, not the initial web UI. [8]
+**Basilisk：** 提供不可压缩 Navier–Stokes 求解器以及与两相流相关的算例。可作为专业参照计算的候选，而非最初的网页界面。[8]
 
-**Rendering is separate from physics:** Canvas 2D is enough to start. A WebGL2 point renderer may improve throughput. Three.js is optional for later 3D presentation; choosing it does not supply a validated fluid solver.
+**渲染与物理是分开的：** 起步阶段 Canvas 2D 已经够用。WebGL2 点渲染器可以提升吞吐量。Three.js 对于后续的三维展示是可选项；选择它并不会带来一个经过验证的流体求解器。
 
-## 6. Recommended software architecture
+## 6. 推荐的软件架构
 
-Use TypeScript, Vite, a dedicated Web Worker for simulation, and Canvas 2D for the first renderer. Keep the simulation core independent of browser APIs so it can run headlessly for tests. Use typed arrays and a structure-of-arrays layout. A UI framework is optional; plain TypeScript is sufficient for the initial controls.
+使用 TypeScript、Vite、专用于模拟的 Web Worker，以及 Canvas 2D 作为首个渲染器。让模拟核心不依赖浏览器 API，以便无头运行测试。使用类型化数组与按数组分离（structure-of-arrays）的数据布局。UI 框架是可选项；最初的控件用纯 TypeScript 就足够。
 
-Baseline must work without WebGPU, cross-origin isolation, SharedArrayBuffer, a backend service, or a user account. WebGPU availability remains platform-dependent; feature-detect and make any future GPU path optional. [9]
+基线必须在没有 WebGPU、跨源隔离、SharedArrayBuffer、后端服务或用户账号的情况下可用。WebGPU 的可用性仍取决于平台；应做特性检测，并把未来的 GPU 路径做成可选项。[9]
 
-Use transferable ArrayBuffers with bounded double/triple buffering. Preserve simulation-owned state when sending snapshots; do not detach buffers still needed by the solver. Never create an unbounded queue of frames. Render independently from simulation steps.
+使用可转移的 ArrayBuffer，并采用有界的双缓冲/三缓冲。发送快照时要保留模拟自有的状态；不要把求解器仍需要的缓冲区置为分离。绝不要建立无界的帧队列。渲染应与模拟步独立进行。
 
-Suggested repository layout:
+建议的仓库结构：
 
 ```text
 src/
@@ -173,7 +174,7 @@ LICENSE
 THIRD_PARTY_NOTICES.md
 ```
 
-Minimal solver interface:
+最小求解器接口：
 
 ```ts
 interface Solver {
@@ -185,93 +186,93 @@ interface Solver {
 }
 ```
 
-Worker commands: initialize, start, pause, step, reset, changePlaybackSpeed, export. Geometry or physical-parameter changes reset the experiment unless the UI explicitly labels them as live interventions.
+Worker 命令：initialize、start、pause、step、reset、changePlaybackSpeed、export。几何或物理参数变更会重置实验，除非 UI 明确把它们标注为实时干预。
 
-## 7. Physical model and implementation requirements
+## 7. 物理模型与实现需求
 
-### Equations and units
+### 方程与单位
 
-Use metres, seconds, kilograms, pascals, and kelvin internally; display mL and °C. Start from incompressible Navier–Stokes:
+内部使用米、秒、千克、帕斯卡与开尔文；显示时使用 mL 和 °C。从不可压缩 Navier–Stokes 方程出发：
 
 ```text
 div(u) = 0
 du/dt + (u · grad)u = -(1/rho) grad(p) + nu laplacian(u) + g
 ```
 
-For a transported scalar:
+对于被输运的标量：
 
 ```text
 dc/dt + u · grad(c) = D laplacian(c) + source
 ```
 
-The solver is a discretization of these equations with stated approximations. For version 1, uniform density and constant water-like viscosity are reasonable choices. Verify and record property values at the chosen reference temperature using an authoritative water-property source. Do not treat a PIC blend, particle separation coefficient, or arbitrary damping factor as the measured viscosity of water. [1, 5]
+求解器是在给定近似下对这些方程的离散化。第 1 版采用均匀密度与类水的恒定黏度是合理选择。应依据权威的水物性来源，核对并记录所选参考温度下的物性值。不要把 PIC 混合系数、粒子分离系数或任意阻尼因子当作实测的水黏度。[1, 5]
 
-Thermal extension:
+热学扩展：
 
 ```text
 dT/dt + u · grad(T) = alpha laplacian(T) + thermal source
 buoyancy correction = -beta (T - Tref) g
 ```
 
-The buoyancy expression is relative to the reference-density gravitational term. State the pressure convention and avoid double-counting gravity. Wall heat transfer and free-surface cooling require boundary models; an initial temperature gradient alone does not simulate cooling from boiling. Report whether thermal boundaries are prescribed temperatures, heat fluxes, or fitted heat-transfer coefficients.
+浮力项是相对于参考密度对应的重力项而言的。应说明压力约定，避免重力被重复计入。壁面传热与自由液面冷却需要边界模型；仅有初始温度梯度并不能模拟从沸腾开始的冷却过程。应报告热边界采用的是给定温度、热流密度，还是拟合的传热系数。
 
-### 2D volume interpretation
+### 二维体积的解读
 
-A 2D cross-section is not a 3D teapot. For accounting, define an effective constant depth b and use V = A b. Set b so the initial filled area represents 1.5 L. Each equal-area simulation parcel then has an assigned volume V0/N.
+二维截面并不等同于三维茶壶。为记账起见，定义一个等效常数深度 b，并使用 V = A b。选取 b，使初始填充面积代表 1.5 L。这样每个等面积的模拟流体微团就被赋予体积 V0/N。
 
-Label all displayed millilitres as **2D-equivalent volume**. The equivalent-depth construction does not reproduce a round pot's varying width or spout hydraulics. Use it consistently for comparisons, and do not present its seconds or mL as validated real-vessel predictions.
+所有显示的毫升数都应标注为**二维等效体积**。等效深度构造无法复现圆壶各处不同的宽度或壶嘴水力特性。对比时始终使用这一口径，不要把它的秒数或 mL 呈现为经过验证的真实容器预测。
 
-### Geometry
+### 几何
 
-Start with an open rectangular tank for numerical tests, then add:
+数值测试先从一个敞口的矩形槽开始，之后再加入：
 
-1. A rounded pitcher cross-section with a pouring lip.
-2. A rounded teapot cross-section with an explicit channel connecting the body to a spout.
+1. 带倾倒壶沿的圆角敞口壶截面。
+2. 带显式通道的圆角茶壶截面，通道连接壶身与壶嘴。
 
-The spout must be a genuine passage through the solid geometry, not a visual overlay or arbitrary particle deletion zone. Record dimensions, pivot, headspace, inlet height, channel width, and lip position. Treat narrow passages as unresolved if they span too few cells. Aim initially for at least 6–8 cells across the narrowest passage, then test refinement; this is a design heuristic, not an accuracy guarantee.
+壶嘴必须是穿过固体几何的真实通道，而不是视觉叠加层或随意删除粒子的区域。应记录尺寸、支点、顶部空间、入口高度、通道宽度与壶沿位置。若狭窄通道跨越的网格单元太少，应视为未解析。初期目标是最窄通道处至少 6–8 个网格单元，之后再测试加密；这是设计启发式，并非精度保证。
 
-Use a signed-distance representation or equivalent analytic boundary representation for collision queries and moving-solid sampling. Adopt a clearly stated wall treatment: no penetration is mandatory; free-slip versus no-slip is a documented model choice. A coarse free-slip demonstration cannot support claims about wall boundary layers.
+碰撞查询与运动固体采样可使用有符号距离场表示或等效的解析边界表示。应采用明确说明的壁面处理：不可穿透是必须的；自由滑移与无滑移之间的取舍是需记录在案的模型选择。粗糙的自由滑移演示无法支撑关于壁面边界层的论断。
 
-### Moving the pot correctly
+### 正确地移动茶壶
 
-Prefer a stationary world grid with gravity fixed downward and the vessel moving through it. Compute solid boundary velocity from the prescribed translation and angular velocity. For rotation about a fixed pivot, wall velocity is omega cross (x - pivot).
+优先采用静止的世界网格，重力方向固定向下，容器在其中运动。由给定的平移速度与角速度计算固体边界速度。绕固定支点旋转时，壁面速度为 omega cross (x - pivot)。
 
-Pressure projection must enforce moving-wall fluxes, not only static collision normals. Update swept boundaries carefully so walls neither tunnel through particles nor create unexplained loss. Include solid face fractions or another documented treatment of partial cells; test grid stair-stepping sensitivity.
+压力投影必须满足运动壁面的通量条件，而不仅是静态碰撞法向。扫掠边界的更新要谨慎，既要避免壁面穿透粒子，也要避免产生原因不明的损失。应引入固体面分数或其他记录在案的部分单元处理方式；测试网格阶梯化带来的敏感性。
 
-Keeping the vessel fixed while rotating gravity is only a quasi-static approximation unless the rotating frame's other accelerations are included. Do not use that shortcut for human-like rapid tilting and then attribute the resulting flow to accurate inertial physics.
+保持容器固定而旋转重力方向，只是一种准静态近似，除非把旋转参考系的其它加速度也计入。不要在类人的快速倾斜中使用这一简化，再把得到的流场归因于准确的惯性物理。
 
-### Proposed substep
+### 建议的子步流程
 
-1. Choose a stable substep from fluid speed, wall speed, acceleration, grid size, and any explicit viscosity/diffusion restrictions.
-2. Evaluate prescribed motion and moving-solid geometry at a consistent substep time.
-3. Transfer particle velocities and weights to staggered grid faces; identify liquid, air, and solid regions.
-4. Retain the grid velocity state needed for a correctly defined FLIP increment.
-5. Apply external forces and the chosen viscosity treatment.
-6. Solve pressure with atmospheric free-surface pressure and moving-wall boundary conditions.
-7. Project velocities; record pressure residual and post-projection divergence.
-8. Extrapolate valid velocities as needed, transfer back using a documented PIC/FLIP blend, and advect particles with at least a tested second-order integrator.
-9. Resolve collisions consistently, handle outflow events, and update diagnostics.
-10. In thermal mode, advance scalar transport and buoyancy with a documented coupling order.
+1. 依据流体速度、壁面速度、加速度、网格尺寸以及任何显式的黏性/扩散限制，选择稳定的子步长。
+2. 在一致的子步时刻计算给定运动与运动固体几何。
+3. 将粒子速度与权重传输到交错网格的各面上；识别液体、空气与固体区域。
+4. 保留正确定义 FLIP 增量所需的网格速度状态。
+5. 施加外力与选定的黏性处理。
+6. 以大气压作为自由液面压力，施加运动壁面边界条件，求解压力。
+7. 对速度做投影；记录压力残差与投影后的散度。
+8. 按需外推有效速度，用记录在案的 PIC/FLIP 混合比例传回，并用至少经过测试的二阶积分器平流粒子。
+9. 一致地处理碰撞，处理出流事件，并更新诊断信息。
+10. 在热学模式下，按记录在案的耦合顺序推进标量输运与浮力。
 
-This is an implementation outline. The agent must verify the precise transfer and boundary ordering against the chosen reference algorithm; a superficially similar sequence is insufficient. Numerical particle-separation or reseeding operations can alter apparent mixing, so log them and test their influence.
+以上是实现纲要。代理必须对照所选参考算法核实精确的传输与边界处理顺序；仅仅顺序相似并不够。数值上的粒子分离或重采样操作会改变表观混合程度，因此要记录它们并测试其影响。
 
-### Identity, transport, and outflow
+### 身份、输运与出流
 
-Each parcel needs a stable ID, initial position in pot coordinates, immutable origin label, volume weight, current position and velocity, and status. Optional scalar properties include temperature and concentration. Colours encode origin unless another explicit display mode is selected. Never average away origin labels during velocity transfer.
+每个流体微团需要稳定的 ID、壶坐标系下的初始位置、不可变的来源标签、体积权重、当前位置与速度，以及状态。可选的标量属性包括温度与浓度。除非选择了其他明确的显示模式，颜色应编码来源。在速度传输过程中绝不要把来源标签平均掉；那会抹掉这里要测量的东西。
 
-Distinguish particles that support the fluid solver from independent passive tracers if both are used. If resampling is necessary, conserve volume and scalar quantities and preserve lineage or explicitly report lost trajectory identity. Start without reseeding if the benchmark remains stable.
+如果同时使用支撑流体求解器的粒子与独立的被动示踪粒子，应将二者区分清楚。若必须重采样，应保持体积与标量守恒，并保留谱系，或明确报告丢失的轨迹身份。若基准保持稳定，起初不要做重采样。
 
-Count outflow through a well-defined oriented section outside the lip. Detect segment crossings between old and new positions so fast parcels cannot skip it. Mark each parcel once; retain a counted parcel's terminal record. Separate pot contents, liquid in the spout, discharged liquid, unexpected spills, and unaccounted losses. A removed parcel still contributes to the conservation ledger.
+出流应当通过壶沿之外一个明确定义、带方向的截面来统计。检测粒子在旧位置与新位置之间的线段穿越，使快速微团无法跳过该截面。每个流体微团只标记一次；保留已计入微团的终止记录。把壶内液体、壶嘴中的液体、已出流液体、意外溢出与未解释损失分开记账。被移除的流体微团仍要计入守恒台账。
 
-For a user-like pour, use a smooth tilt-in, hold, and return trajectory. Define a controller that begins returning near the 400 mL target, and report actual discharge and overshoot. Do not delete precisely 400 mL to manufacture success. For fair comparisons, report both equal-time and approximately equal-volume experiments as appropriate; different motions may require different durations.
+对于接近真实操作的倾倒，使用平滑的起倾、保持与回正轨迹。定义一个在接近 400 mL 目标时开始回正的控制器，并报告实际出流量与超出量。不要为了制造成功结果而精确删除 400 mL 液体。为公平对比，应按需同时报告等时长与近似等体积的实验；不同动作可能需要不同时长。
 
-## 8. Metrics that answer the question
+## 8. 回答问题的指标
 
-### Origin of poured liquid
+### 倒出液体的来源
 
-Partition the initial fill into three equal-volume horizontal bands by default: bottom, middle, top. Calculate actual initial fractions rather than assuming equal particle counts in arbitrary geometric bands. Add front/back regions and a user-selected patch later.
+默认把初始填充按体积均分为三个水平分层：底部、中部、顶部。应计算实际的初始占比，不要假定任意几何分层中的粒子数相等。前后区域与用户选定的局部区域可在后续加入。
 
-For initial category k:
+对于初始类别 k：
 
 ```text
 F_k = initial volume in category k / initial total volume
@@ -279,388 +280,388 @@ P_k(t) = discharged volume from category k / total discharged volume
 B_k(t) = P_k(t) / F_k
 ```
 
-B above 1 means that origin is overrepresented in the discharge. Hide the ratio until discharge is nonzero and handle empty categories. Show cumulative composition plus composition in consecutive volume bins, initially 50 mL-equivalent bins. Retain partial-bin volume explicitly.
+B 大于 1 表示该来源在出流中占比过高。在出流为零之前隐藏该比值，并处理空类别。显示累计成分，以及按连续体积区间统计的成分，起初使用 50 mL 等效区间。应显式保留不完整区间的体积。
 
-### Where remaining liquid moved
+### 剩余液体移动到了哪里
 
-Build an origin-to-current-region matrix in pot coordinates. Use volume weights, include an outflow destination, and show row normalization clearly. Plot representative pathlines; a pathline follows a parcel over time, whereas a streamline represents the instantaneous velocity field. Label these differently.
+在壶坐标系下构建「来源—当前区域」矩阵。使用体积权重，把出流作为一个去向纳入，并清楚标明行的归一化方式。绘制代表性迹线；迹线跟踪某个流体微团随时间的路径，而流线表示瞬时速度场。两者应使用不同标注。
 
-### Coarse-scale mixing of origin labels
+### 来源标签在粗尺度上的混合
 
-Use spatial sampling bins independent of the solver grid. In occupied bin j, compute the category fractions p(j,k). Weight bins by their liquid volume. One useful regional-segregation diagnostic is:
+使用与求解器网格无关的空间采样区间。在有液体的区间 j 中计算各类别占比 p(j,k)。按各区间内的液体体积加权。一个有用的区域分层度诊断量为：
 
 ```text
 S = sum_j w_j sum_k (p(j,k) - pbar(k))^2
 ```
 
-Here pbar is the composition of the remaining liquid at that moment. Lower S indicates more uniform origin composition at the declared bin scale. Report bin size, minimum sample count, empty-bin handling, and sensitivity at multiple scales. A normalized index such as 1 - S/S0 is optional only when S0 is meaningful and nonzero; values need not lie between 0 and 1. Do not silently clamp or label it a universal “percent mixed.”
+这里 pbar 是该时刻剩余液体的成分。S 越小，表示在声明的区间尺度上来源成分越均匀。应报告区间大小、最小样本数、空区间处理方式，以及多个尺度下的敏感性。诸如 1 - S/S0 的归一化指标只有在 S0 有意义且非零时才作为可选项；其取值不必位于 0 与 1 之间。不要悄悄做截断，也不要把它标成通用的「混合百分比」。
 
-### Separate removal from mixing
+### 把移除与混合区分开
 
-An initially segregated population can appear more uniform simply because one category was poured away. In addition to remaining-fluid composition and S, perform a **survivor-cohort analysis**: identify particles still in the pot at the end, then compare those same particles' initial and final spatial segregation. Report the changing category fractions and cohort definition alongside this comparison. This helps expose selection effects, though it does not make a changing-domain statistic uniquely objective.
+初始分流的人群可能仅仅因为某一类别被倒掉而显得更均匀。除剩余液体成分与 S 之外，还应做**存留群体分析（survivor cohort）**：找出结束时仍在壶内的粒子，再比较同一批粒子在初始与最终的空间分层。应把变化中的类别占比与群体定义同这一比较一并报告。这有助于暴露选择效应，但并不能使定义域在变化的统计量变得唯一客观。
 
-For a physical scalar, compute volume-weighted mean and variance separately for the remaining pot and total ledger. With no diffusion, sources, or losses, total material scalar inventory should be conserved. Pure parcel rearrangement can leave global scalar variance unchanged while reducing coarse-scale segregation; this is expected.
+对于某个物理标量，应分别针对壶内剩余液体与总台账计算体积加权的均值与方差。在没有扩散、源项或损失时，总物料标量存量应当守恒。纯粹的流体微团重排可以不改变全局标量方差，同时降低粗尺度分层度；这是预期行为。
 
-### Required diagnostic panel
+### 必需的诊断面板
 
-- Initial, remaining, discharged, spilled, and unaccounted volume.
-- Actual target overshoot and simulation time.
-- Grid size, particle count, timestep/substeps, pressure residual, and divergence norm.
-- PIC/FLIP blend and numerical stabilization settings.
-- Wall treatment, physical viscosity, diffusion setting, and thermal mode.
-- Origin fractions and coarse-scale segregation at stated sampling scales.
-- Performance measurements and model version.
+- 初始、剩余、已出流、已溢出与未解释的体积。
+- 实际超出目标的量与模拟时间。
+- 网格尺寸、粒子数、时间步/子步数、压力残差与散度范数。
+- PIC/FLIP 混合比例与数值稳定化设置。
+- 壁面处理方式、物理黏度、扩散设置与热学模式。
+- 来源占比，以及声明采样尺度下的粗尺度分层度。
+- 性能测量结果与模型版本。
 
-Conserving particle count is insufficient to prove incompressibility: also inspect density/occupancy drift, surface-height behaviour, and divergence.
+粒子数守恒不足以证明不可压缩性：还应检查密度/占据率漂移、液面高度行为与散度。
 
-## 9. Interaction and visual design
+## 9. 交互与视觉设计
 
-Use a clean laboratory aesthetic: a large transparent vessel, restrained background, legible controls, distinct origin colours, and charts that answer the question directly. The fluid and trajectories are the visual centrepiece.
+采用干净的实验室美学：大型透明容器、克制的背景、清晰易读的控件、区分明显的来源颜色，以及直接回答问题的图表。流体与轨迹是视觉重心。
 
-Default flow:
+默认流程：
 
-1. The initial layers and the question “Which layer reaches your cup first?” are visible before playback.
-2. Press **Pour 400 mL**.
-3. The vessel tilts, parcels move, and the origin chart updates.
-4. At the end, show actual discharged volume and measured origin fractions.
-5. Offer **Compare with no pour**, **Try a slower pour**, and **Change the spout**.
+1. 在播放之前就能看到初始分层，以及问题「哪一层最先到你的杯子？」。
+2. 点击 **倒出 400 mL**（Pour 400 mL）。
+3. 容器倾斜，流体微团运动，来源图表随之更新。
+4. 结束时显示实际出流体积与实测来源占比。
+5. 提供 **与「不倾倒」对比**（Compare with no pour）、**试试更慢地倒**（Try a slower pour） 与 **换个壶嘴**（Change the spout）。
 
-Essential controls: play/pause, reset, one-step, slow playback, preset selection, origin colours, selected pathlines, velocity arrows, and diagnostics. Slow playback changes viewing rate, not the physical motion schedule. Timeline scrubbing must use stored states or deterministic replay; do not imply arbitrary backward integration works.
+基本控件：播放/暂停、重置、单步、慢速回放、预设选择、来源颜色、选中迹线、速度箭头与诊断信息。慢速回放改变的是观看速率，而非物理运动的时间安排。时间轴拖动必须基于已保存的状态或确定性回放；不要暗示任意反向积分是可行的。
 
-Progressive controls: fill amount, target discharge, tilt duration, hold angle, return duration, geometry, seed, and resolution. Thermal settings appear only when that mode exists. Avoid an unvalidated “realism” slider.
+渐进式控件：装液量、目标出流量、倾斜时长、保持角度、回正时长、几何、随机种子与分辨率。热学设置只在存在该模式时出现。避免提供未经验证的「真实度」滑块。
 
-Use text labels and patterns/markers where feasible in addition to colour. Provide keyboard-operable controls, readable chart values in a table, and reduced-motion behaviour that starts paused. Manual tilt dragging can be added after automated runs work; record the entire input history for reproducibility.
+除颜色之外，在可行处使用文字标签与图案/标记。应提供可用键盘操作的控件、以表格形式呈现的可读图表数值，以及会以暂停状态启动的「减少动态效果」行为。手动拖动倾斜可在自动运行可用之后加入；为便于复现，应记录完整的输入历史。
 
-Export a PNG view, CSV metrics, and a JSON experiment record. The record must contain schema version, solver version/commit, physical parameters, geometry, motion curve, resolution, seed, diagnostics, provenance, and the exact model limitations active for that run.
+导出 PNG 视图、CSV 指标与 JSON 实验记录。该记录必须包含 schema 版本、求解器版本/提交、物理参数、几何、运动曲线、分辨率、随机种子、诊断信息、溯源信息，以及该次运行实际生效的模型局限。
 
-## 10. Presets and comparison protocol
+## 10. 预设与对比规程
 
-| Preset | Purpose | Status |
+| 预设 | 用途 | 状态 |
 |---|---|---|
-| Still, uniform temperature | Numerical drift and baseline | Version 1 |
-| Gentle 400 mL-equivalent pour | Main scenario | Version 1 |
-| Faster pour, matched discharge | Motion sensitivity | Version 1 |
-| Tilt and return without spill | Isolate motion from removal | Version 1 |
-| Rim versus low-inlet spout | Geometry sensitivity | Version 1 |
-| Repeated pours | Cumulative exchange | Later version 1 |
-| Initially warm above cool | Stable buoyancy stratification | Version 2 |
-| Surface/wall cooling | Convection before pouring | Version 2 |
-| Tea bag present | Obstruction/porosity and possibly extraction | Later research |
+| 静置、温度均匀 | 数值漂移与基线 | 第 1 版 |
+| 轻缓的 400 mL 等效倾倒 | 主场景 | 第 1 版 |
+| 更快的倾倒、出流量匹配 | 运动敏感性 | 第 1 版 |
+| 倾斜后回正但不溢出 | 把运动与移除分开 | 第 1 版 |
+| 壶沿与低入口壶嘴对比 | 几何敏感性 | 第 1 版 |
+| 重复倾倒 | 累计交换 | 第 1 版后续 |
+| 初始暖水在冷水之上 | 稳定的浮力分层 | 第 2 版 |
+| 表面/壁面冷却 | 倾倒前的对流 | 第 2 版 |
+| 壶内有茶包 | 阻塞/孔隙，可能还有萃取 | 后续研究 |
 
-Share identical initial conditions and seeds where the comparison permits. Run no-pour controls over the same elapsed physical time. Save both the initial temperature field and the pre-pour waiting period. A 2D moving paddle can be a controlled stirring comparison later, but cannot represent the full circulation of a real 3D spoon.
+在对比允许的范围内共用相同的初始条件与随机种子。「不倾倒」对照组应运行相同的物理时长。保存初始温度场与倾倒前的等待时段。二维运动桨叶日后可作为受控搅动对比，但无法代表真实三维勺子的完整环流。
 
-## 11. Verification, validation, and acceptance
+## 11. 校核、验证与验收
 
-Verification asks whether the equations were implemented correctly. Validation asks whether the model predicts the physical experiment adequately. Visual plausibility supplies neither by itself.
+校核（verification）问的是方程是否被正确实现。验证（validation）问的是模型能否充分预测物理实验。视觉上的可信度本身对这两者都给不出答案。
 
-### Numerical tests
+### 数值测试
 
-- Hydrostatic rest: level surface remains stable; no unexplained sustained currents or volume loss.
-- Translating/rotating walls: no penetration or tunnelling; expected relative wall motion is imposed.
-- Pressure projection: reduces discrete divergence and reaches the declared residual tolerance.
-- Advection: known uniform-flow and reversible transport cases expose trajectory and scalar error.
-- Outflow: every parcel is counted at most once, including large-step crossing cases.
-- Accounting: initial volume equals all current ledger categories within floating-point/weight tolerance; distinguish this bookkeeping check from represented-volume drift.
-- Colour/lineage: changing the renderer never changes material labels or metrics.
-- Replay: the same implementation, configuration, seed, and input history reproduce results within stated tolerance.
-- Refinement: repeat key experiments at increasing spatial resolution and reduced timestep; inspect discharge curves and origin fractions, not only screenshots.
-- Dissipation sensitivity: vary PIC blend and any particle correction to identify numerical mixing.
-- Thermal extension: test diffusion against an analytic case, check thermal budgets, and verify buoyancy direction and a standard convection benchmark before interpreting tea experiments.
+- 静水静置：液面保持水平稳定；没有原因不明的持续水流或体积损失。
+- 平移/旋转壁面：无穿透或隧穿；施加预期的相对壁面运动。
+- 压力投影：降低离散散度并达到声明的残差容差。
+- 平流：用已知的均匀流与可逆输运算例暴露轨迹误差与标量误差。
+- 出流：每个流体微团至多被计数一次，包括大步长穿越的情形。
+- 记账：在浮点/权重容差内，初始体积等于当前所有台账类别之和；应把这一记账检查与表征体积漂移区分开。
+- 颜色/谱系：更换渲染器绝不改变物质标签或指标。
+- 回放：相同的实现、配置、随机种子与输入历史，在声明的容差内复现结果。
+- 加密：在逐步提高的空间分辨率与更小时间步下重复关键实验；要检查出流曲线与来源占比，而不只是截图。
+- 耗散敏感性：改变 PIC 混合比例与任何粒子校正，以识别数值混合。
+- 热学扩展：用解析算例检验扩散，核对热收支，并在解释茶实验之前验证浮力方向与标准对流基准。
 
-### Provisional engineering gates
+### 暂定的工程门槛
 
-These are acceptance targets to test and revise transparently, not achieved results:
+以下是需要测试并透明修订的验收目标，并非已经达到的结果：
 
-- Standard short runs have less than 1% represented-volume drift, with ledger losses separately reported.
-- Automated pour finishes within 5% of the requested discharge for supported presets; show actual volume even when within tolerance.
-- Two finest practical resolutions differ by no more than 5 percentage points in each cumulative origin fraction for the reference scenario. This is a preliminary stability check, not proof of convergence or physical accuracy.
-- The benchmark device maintains at least 30 rendered frames/s in the default preset while controls remain responsive. Separately report simulated seconds per wall-clock second.
-- Firefox and Chrome both complete the same preset and export a valid record; no guarantee of bitwise equality across engines.
+- 标准短时运行的体积漂移小于 1%，台账损失另行报告。
+- 对于受支持的预设，自动倾倒结束时出流量与请求值相差不超过 5%；即使落在容差内也要显示实际体积。
+- 参照场景下，两种可实际采用的最高分辨率在每项累计来源占比上的差异不超过 5 个百分点。这是初步的稳定性检查，不能证明收敛，也不能证明物理准确。
+- 基准设备在默认预设下保持至少 30 帧/秒的渲染帧率，同时控件保持响应。应另行报告每真实秒对应的模拟秒数。
+- Firefox 与 Chrome 都能完成同一预设并导出有效记录；不保证不同引擎之间逐位一致。
 
-Document reference hardware, OS, browser versions, quality settings, measured performance, and failures. If a gate fails, label results exploratory, keep diagnostics available, and fix or narrow scope rather than hiding the failure.
+应记录基准硬件、操作系统、浏览器版本、画质设置、实测性能与失败情况。若某项门槛未通过，应把结果标为探索性、保留诊断信息，并修复或收窄范围，而不是隐藏失败。
 
-### Real-world experiment
+### 真实实验
 
-Start with room-temperature water for mechanical validation so buoyancy is easier to control. Use a transparent vessel, food-safe dye, a scale for collected liquid, a fixed camera, dimensional reference markers, and a repeatable tilt rig or recorded tilt trajectory. Record whether dye addition itself creates a jet and allow a documented settling interval.
+力学验证先用室温水，这样浮力更容易控制。使用透明容器、食品级染料、称量收集液体的天平、固定机位相机、尺寸参照标记，以及可重复的倾斜装置或记录下来的倾斜轨迹。记录加入染料本身是否形成射流，并留出一段记录在案的静置时间。
 
-Coloured layers can be difficult to prepare without mixing. Avoid salt or sugar stratification unless intentionally modelling the resulting density differences. Dye colour intensity requires calibration before quantitative concentration inference. A camera image integrates through depth, so do not treat it as a precise 2D velocity map.
+在不发生混合的前提下制备色层可能很困难。除非有意模拟由此产生的密度差，否则应避免用盐或糖制造分层。若要由染料颜色强度定量推断浓度，必须先做标定。相机图像沿深度方向积分，因此不要把它当作精确的二维速度场。
 
-Record pour mass versus time, tilt angle versus time, initial fill, geometry, and visible dye arrival order. Repeat each condition at least three times to estimate variability. For thermal experiments, use appropriate temperature probes and record several positions; protect against hot-water handling and avoid thermal shock to glass. Start cold before reproducing the 70 °C scenario.
+记录倾倒质量随时间的变化、倾角随时间的变化、初始装液量、几何，以及可见的染料到达顺序。每种条件至少重复三次，以估计离散程度。做热学实验时应使用合适的温度探头，并记录多个位置；注意热水操作的安全，避免玻璃因热冲击破裂。先做冷水情形，再复现 70 °C 场景。
 
-Use real measurements and eventually a 3D reference to determine whether qualitative trends survive model simplifications. A second simulation is a useful cross-check, not independent proof of physical truth.
+用真实测量结果、并在最终引入三维参照，来判断定性趋势是否经得起模型简化。第二个模拟是有用的交叉核对，但并非物理真实的独立证明。
 
-## 12. Performance and browser delivery
+## 12. 性能与浏览器交付
 
-Begin with a measured quality ladder around 64, 96, and 128 cells across the pot body, with roughly 4–8 initial particles per occupied cell; tune from benchmarks and resolve the spout adequately. These are starting budgets, not promised frame rates.
+先围绕壶身横向 64、96、128 个网格单元建立可测量的画质档位，每个被占据单元初始约 4–8 个粒子；再依据基准测试调整，并保证壶嘴被充分解析。这些是起步预算，并非承诺的帧率。
 
-Use adaptive substeps under a maximum step size. When computation falls behind, slow simulated time and indicate it rather than taking unstable giant steps. Limit pathline histories and render samples without changing simulation sampling. Do not silently reduce resolution during an experiment; restart with a labelled lower-quality configuration.
+在最大步长限制下使用自适应子步。计算跟不上时，应放慢模拟时间并明确提示，而不要采用不稳定的巨大步长。限制迹线历史与渲染采样数量，同时不改变模拟采样。不要在实验进行中悄悄降低分辨率；应以标注为较低画质的配置重新开始。
 
-A static build fits GitHub Pages: HTML, JavaScript, CSS, worker code, and assets run on the client. No server-side computation is required for the first release. Configure the correct Vite base path for a project URL such as `https://OWNER.github.io/REPOSITORY/`; test worker and asset loading under that subpath. Use GitHub Actions to build and deploy the output directory. Verify current official workflow guidance and action versions when implementing. [10, 11]
+静态构建适合放在 GitHub Pages 上：HTML、JavaScript、CSS、worker 代码与静态资源都在客户端运行。首个版本不需要服务端计算。对于诸如 `https://OWNER.github.io/REPOSITORY/` 这样的项目地址，要配置正确的 Vite base 路径；并在该子路径下测试 worker 与资源的加载。使用 GitHub Actions 构建并部署输出目录。实现时应核对当前的官方工作流指南与 action 版本。[10, 11]
 
-Expected commands: `npm ci`, `npm run dev`, `npm test`, `npm run build`, and `npm run preview`. Commit a lockfile and documented runtime requirements. Include a source license chosen by the project owner and attribution for incorporated third-party code. Publication requires the actual repository/account and normal access; this document does not assume credentials or publish anything.
+预期命令：`npm ci`、`npm run dev`、`npm test`、`npm run build` 与 `npm run preview`。提交锁文件，并记录运行环境要求。应包含由项目所有者选择的源码许可证，以及对所引入第三方代码的署名。发布需要实际的仓库/账号与正常访问权限；本文档不假定拥有凭据，也不发布任何内容。
 
-## 13. Agent implementation backlog
+## 13. 代理实现任务清单
 
-### Phase A — establish the smallest trustworthy solver
+### 阶段 A — 建立最小可信求解器
 
-- [ ] Read this document and record assumptions in an implementation plan.
-- [ ] Inspect candidate reference code and licenses; select or implement the PIC/FLIP core.
-- [ ] Scaffold TypeScript/Vite, headless tests, a worker, and the initial renderer.
-- [ ] Implement SI-unit configuration, deterministic seeding, and a stationary open-tank case.
-- [ ] Add pressure residual, divergence, occupancy, and volume-ledger diagnostics.
-- [ ] Pass hydrostatic rest and basic advection tests before adding a teapot skin.
+- [ ] 阅读本文档，并在实现计划中记录各项假设。
+- [ ] 检查候选参考代码与许可证；选定或实现 PIC/FLIP 核心。
+- [ ] 搭建 TypeScript/Vite 脚手架、无头测试、worker 与初始渲染器。
+- [ ] 实现国际单位制配置、确定性随机种子，以及静止敞口槽算例。
+- [ ] 加入压力残差、散度、占据率与体积台账诊断。
+- [ ] 在加入茶壶外形之前，先通过静水静置与基础平流测试。
 
-Exit criterion: an inspectable, reproducible liquid simulation with numerical evidence, even if visually plain.
+退出标准：一个可检查、可复现、带有数值证据的液体模拟，即使视觉上朴素。
 
-### Phase B — make pouring physically meaningful
+### 阶段 B — 让倾倒具有物理意义
 
-- [ ] Implement prescribed world-frame moving walls and smooth tilt trajectories.
-- [ ] Test wall collision and pressure boundary handling.
-- [ ] Add rim and explicit-spout geometries.
-- [ ] Add robust outflow counting and a physical return-to-upright target controller.
-- [ ] Record initial state, seed, motion, and actual discharge.
-- [ ] Make the main 1.5 L / 400 mL-equivalent scenario run end to end.
+- [ ] 实现给定的世界坐标系运动壁面与平滑倾斜轨迹。
+- [ ] 测试壁面碰撞与压力边界处理。
+- [ ] 加入壶沿几何与显式壶嘴几何。
+- [ ] 加入稳健的出流计数与基于物理的回正目标控制器。
+- [ ] 记录初始状态、随机种子、运动与实际出流量。
+- [ ] 让主要的 1.5 L / 400 mL 等效场景端到端跑通。
 
-Exit criterion: pouring is caused by the solver and vessel motion, with accountable outflow and no fabricated trajectories.
+退出标准：倾倒由求解器与容器运动产生，出流可记账，且没有伪造的轨迹。
 
-### Phase C — answer the original question
+### 阶段 C — 回答最初的问题
 
-- [ ] Add immutable origin labels, pathlines, and origin selection.
-- [ ] Implement cumulative and incremental discharge composition.
-- [ ] Implement origin-to-region matrix, segregation scales, and survivor-cohort analysis.
-- [ ] Add no-pour, no-spill tilt, and speed/geometry comparisons.
-- [ ] Export reproducible JSON and CSV records.
-- [ ] Display short explanations of advection, stirring, diffusion, and model limits.
+- [ ] 加入不可变的来源标签、迹线与来源选择。
+- [ ] 实现累计与增量的出流成分。
+- [ ] 实现来源—区域矩阵、分层度尺度与存留群体分析。
+- [ ] 加入不倾倒、不溢出空倾，以及速度/几何对比。
+- [ ] 导出可复现的 JSON 与 CSV 记录。
+- [ ] 显示关于平流、搅动、扩散与模型局限的简短说明。
 
-Exit criterion: the visitor can tell where discharged liquid began and inspect how remaining liquid was rearranged.
+退出标准：访客能看出流出液体起初位于何处，并查看剩余液体是如何被重排的。
 
-### Phase D — verify, polish, and publish
+### 阶段 D — 验证、打磨与发布
 
-- [ ] Run the numerical test suite and resolution/dissipation sweeps.
-- [ ] Record browser and hardware performance; choose an honest default quality.
-- [ ] Test accessibility, resizing, pause/reset, export, and worker failure handling.
-- [ ] Test Chrome and Firefox, including the deployed repository subpath.
-- [ ] Write README, physics assumptions, validation report, sources, and third-party notices.
-- [ ] Configure GitHub Pages using the supplied repository and verify the live build when authorized access is available.
-- [ ] Deliver source, runnable commands, build/test results, limitations, and a prioritized next-steps list.
+- [ ] 运行数值测试套件与分辨率/耗散扫描。
+- [ ] 记录浏览器与硬件性能；选定诚实可信的默认画质。
+- [ ] 测试可访问性、窗口缩放、暂停/重置、导出，以及 worker 失败处理。
+- [ ] 在 Chrome 与 Firefox 上测试，包括部署后的仓库子路径。
+- [ ] 编写 README、物理假设、验证报告、文献来源与第三方声明。
+- [ ] 使用提供的仓库配置 GitHub Pages，并在获得授权访问后验证线上构建。
+- [ ] 交付源码、可运行命令、构建/测试结果、局限说明，以及按优先级排序的后续步骤清单。
 
-Exit criterion: a demonstrable browser product whose claims match its evidence.
+退出标准：一个可演示的浏览器产品，其声明与证据相符。
 
-### Phase E — thermal and higher-fidelity work
+### 阶段 E — 热学与更高保真工作
 
-- [ ] Add separately verified scalar diffusion and thermal coupling.
-- [ ] Document cooling boundary conditions and water-property values.
-- [ ] Conduct and compare physical experiments.
-- [ ] Select a 3D reference solver and carry out selected refinement studies.
-- [ ] Consider optional GPU acceleration only after profiling the working model.
+- [ ] 加入单独验证的标量扩散与热耦合。
+- [ ] 记录冷却边界条件与水物性取值。
+- [ ] 开展物理实验并进行对比。
+- [ ] 选定三维参考求解器，并开展选定的加密研究。
+- [ ] 仅在剖析可用模型之后，再考虑可选的 GPU 加速。
 
-Do not delay Phases A–D to implement an ambitious unvalidated 3D thermal solver.
+不要为了实现一个宏大但未经验证的三维热学求解器而推迟阶段 A–D。
 
-## 14. My tasks — project owner
+## 14. 我的任务 — 项目所有者
 
-### Needed before matching a particular real pot
+### 在匹配特定真实茶壶之前所需
 
-- [ ] Confirm whether 1.5 L is the actual liquid fill or the manufacturer's vessel capacity.
-- [ ] Provide photographs or a sketch with dimensions: body height/width, spout inlet and outlet heights, channel width, and fill level.
-- [ ] Confirm whether the lid is on, whether it has an open vent, and whether a tea bag or infuser remains inside.
-- [ ] Provide a short side-view pouring video if the real human motion matters.
+- [ ] 确认 1.5 L 是实际液量，还是厂商标注的容器容量。
+- [ ] 提供带尺寸的照片或草图：壶身高度/宽度、壶嘴入口与出口高度、通道宽度，以及液位。
+- [ ] 确认壶盖是否盖上、是否有通气孔，以及壶内是否留有茶包或滤网。
+- [ ] 若真实的人手动作有影响，提供一段侧视倾倒短视频。
 
-### Needed for publication
+### 发布所需
 
-- [ ] Choose the GitHub owner/repository and give the implementing agent the required access through the available authorized workflow.
-- [ ] Choose the source-code license; MIT is a reasonable proposal if compatible with incorporated code.
-- [ ] Decide the public-facing name; “PourLab” is a working title.
+- [ ] 选定 GitHub 所有者/仓库，并通过可用的授权流程向实现代理授予所需访问权限。
+- [ ] 选择源码许可证；若与所引入代码兼容，MIT 是合理的提议。
+- [ ] 确定对外名称；「PourLab」是暂定名。
 
-### Useful for validation and prioritization
+### 对验证与优先级排序有帮助
 
-- [ ] Identify a representative laptop and browser for performance testing.
-- [ ] Decide whether the main priority is an engaging explanation or quantitatively defensible results for one real vessel.
-- [ ] Film repeatable cold-water dye pours and record collected mass if practical.
-- [ ] Add multi-position temperature measurements if thermal effects become a priority.
-- [ ] Review the first working demo for whether the origin colours and charts answer the original question clearly.
+- [ ] 指定一台有代表性的笔记本电脑与浏览器用于性能测试。
+- [ ] 决定主要目标是便于理解的说明，还是针对某一只真实容器给出在数量上站得住脚的结果。
+- [ ] 拍摄可重复的冷水染料倾倒视频，并在可行时记录收集质量。
+- [ ] 若热效应成为优先事项，增加多点温度测量。
+- [ ] 审查第一个可用演示，判断来源颜色与图表是否清楚回答了最初的问题。
 
-These tasks should not block a generic first prototype. Until measurements arrive, the agent should use a labelled generic geometry, no tea bag, an open vent, a uniform-temperature mechanical model, and a smooth automated pour.
+这些任务不应阻塞一个通用原型。在拿到实测数据之前，代理应使用标注清楚的通用几何、不放置茶包、开通气孔、采用均匀温度的力学模型，并使用平滑的自动倾倒动作。
 
-## 15. Risks and decisions that must remain visible
+## 15. 必须保持可见的风险与决定
 
-| Risk | Response |
+| 风险 | 应对 |
 |---|---|
-| 2D circulation differs from 3D | Label scope; validate trends; add selected 3D references later |
-| Particle colours look mixed because of rendering | Compute metrics from raw state, never rendered pixels |
-| Numerical corrections cause transport | Log and sweep correction settings |
-| Selective removal looks like stirring | Report composition and survivor-cohort analysis |
-| Coarse spout distorts flow | Resolve channel and run geometry/refinement sensitivity |
-| Moving wall errors inject energy | Test prescribed motion and monitor rest/energy behaviour |
-| Exact 400 mL is achieved artificially | Use actual measured discharge and report overshoot |
-| Thermal colour suggests buoyancy that is absent | Label passive versus coupled modes explicitly |
-| Browser results look authoritative | Keep model and validation status visible beside charts |
-| Initial state is unknown | Offer controlled presets; avoid claiming the real pot's history |
+| 二维环流与三维不同 | 标注范围；验证趋势；后续加入选定的三维参照 |
+| 粒子颜色因渲染而显得已混合 | 从原始状态计算指标，绝不用渲染像素 |
+| 数值校正本身造成输运 | 记录并扫描校正设置 |
+| 选择性移除看起来像搅动 | 报告成分与存留群体分析 |
+| 粗糙壶嘴扭曲流动 | 解析通道，并做几何/加密敏感性分析 |
+| 运动壁面误差注入能量 | 测试给定运动，监控静止/能量行为 |
+| 以人工方式凑到正好 400 mL | 使用实测出流量并报告超出量 |
+| 热学着色暗示了并不存在的浮力 | 明确标注被动模式与耦合模式 |
+| 浏览器结果显得权威 | 在图表旁保持模型与验证状态可见 |
+| 初始状态未知 | 提供受控预设；不要声称了解真实茶壶的历史 |
 
-## 16. Ready-to-use instruction for the implementing agent
+## 16. 可直接交给实现代理的指令
 
-> Implement the browser experiment specified in this vision.md. Begin with the smallest verified 2D incompressible PIC/FLIP liquid solver, then add moving-vessel pouring, origin tracking, outflow accounting, and comparison metrics. Prioritize a working Firefox/Chrome static application with an honest explanation of model limitations. Use a generic labelled vessel until real geometry is supplied. Preserve parcel origin identity, distinguish numerical smoothing from mixing, and do not manufacture outflow or results. Follow the staged acceptance criteria and document measured results. Prepare a GitHub Pages build and publish only through the repository and authorized access supplied for that work. Deliver the source, instructions, tests, validation notes, and remaining limitations. Thermal coupling and 3D reference work follow the working mechanical prototype.
+> 实现本 vision.md 所规定的浏览器实验。从最小、经验证的二维不可压缩 PIC/FLIP 液体求解器开始，然后加入运动容器倾倒、来源追踪、出流记账与对比指标。优先做出可在 Firefox/Chrome 运行的静态应用，并诚实说明模型局限。在拿到真实几何之前，使用标注清楚的通用容器。保持流体微团的来源身份，区分数值平滑与混合，不得伪造出流或结果。遵循分阶段验收标准，并记录实测结果。准备 GitHub Pages 构建，并仅通过为该工作提供的仓库与授权访问进行发布。交付源码、说明、测试、验证记录与剩余局限。热耦合与三维参照工作放在可用的力学原型之后。
 
-## 17. Sources and further research
+## 17. 文献与延伸研究
 
-These sources support background and implementation choices. They do not establish a mixing percentage for the proposed teapot scenario. Design choices, equations specialized to this app, metrics, acceptance targets, and the backlog are this project's proposed specification.
+这些文献支撑背景与实现选择。它们并未给出所提议茶壶场景的混合百分比。设计选择、针对本应用专门化的方程、指标、验收目标与任务清单，构成本项目提出的规格。
 
-1. **Bridson and Müller-Fischer, Fluid Simulation, SIGGRAPH 2007 course notes.** Background on incompressibility, pressure projection, advection, free surfaces, and numerical methods. [Course page](https://www.cs.ubc.ca/~rbridson/fluidsimulation/) · [Notes PDF](https://www.cs.ubc.ca/~rbridson/fluidsimulation/fluids_notes.pdf).
-2. **Matthias Müller, Ten Minute Physics, episode 18: FLIP water simulator.** Browser implementation reference and a practical feasibility example. [Index](https://matthias-research.github.io/pages/tenMinutePhysics/index.html) · [Demo](https://matthias-research.github.io/pages/tenMinutePhysics/18-flip.html) · [Source](https://github.com/matthias-research/pages/blob/master/tenMinutePhysics/18-flip.html).
-3. **SPlisHSPlasH official documentation.** SPH solver capabilities, export support, and license. [About](https://splishsplash.readthedocs.io/en/latest/about.html) · [Repository](https://github.com/InteractiveComputerGraphics/SPlisHSPlasH).
-4. **MIT OpenCourseWare, Fundamentals of Energy in Buildings, heat-transfer notes.** Natural convection and heat-transfer background. [Notes PDF](https://ocw.mit.edu/courses/4-42j-fundamentals-of-energy-in-buildings-fall-2010/932ba308aee67d0164ea8b59cec1c4be_MIT4_42JF10_heat.pdf).
-5. **NIST, Reference Correlations for Thermophysical Properties of Liquid Water at 0.1 MPa.** Authoritative starting point for temperature-dependent water properties; the implementation must evaluate and document the values actually used. [Publication](https://www.nist.gov/publications/reference-correlations-thermophysical-properties-liquid-water-01-mpa).
-6. **University of Amsterdam, Why we always spill tea (2019); Investigation of the Teapot Effect (2023).** Related research on attachment and detachment at a pouring edge, not whole-pot mixing. [University report](https://iop.uva.nl/content/news/2019/05/why-we-always-spill-tea.html) · [Research article](https://appol.ifpan.edu.pl/index.php/appa/article/view/144_26).
-7. **Fountain mixing in a filling box at low Reynolds numbers, Physical Review Fluids 4, 024501 (2019).** Related receiving-container mixing research, with different boundary and density conditions. [Article](https://journals.aps.org/prfluids/abstract/10.1103/PhysRevFluids.4.024501).
-8. **Basilisk official solver documentation.** Reference option for incompressible flow and two-phase examples. [Centered solver](https://www.basilisk.fr/src/navier-stokes/centered.h) · [Breaking-wave example](https://www.basilisk.fr/sandbox/popinet/wave.c).
-9. **MDN, WebGPU API.** Feature availability and capability detection; recheck the browser/platform matrix when implementing. [Documentation](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API).
-10. **GitHub official Pages documentation.** Static hosting and deployment model. [What is GitHub Pages?](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) · [Publishing sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
-11. **Vite official static deployment guide.** Build deployment and GitHub Pages base paths. [Guide](https://vite.dev/guide/static-deploy).
+1. **Bridson and Müller-Fischer, Fluid Simulation, SIGGRAPH 2007 course notes.** 关于不可压缩、压力投影、平流、自由液面与数值方法的背景资料。[课程页面](https://www.cs.ubc.ca/~rbridson/fluidsimulation/) · [讲义 PDF](https://www.cs.ubc.ca/~rbridson/fluidsimulation/fluids_notes.pdf)。
+2. **Matthias Müller, Ten Minute Physics, episode 18: FLIP water simulator.** 浏览器实现参照，也是一个实用的可行性示例。[索引](https://matthias-research.github.io/pages/tenMinutePhysics/index.html) · [演示](https://matthias-research.github.io/pages/tenMinutePhysics/18-flip.html) · [源码](https://github.com/matthias-research/pages/blob/master/tenMinutePhysics/18-flip.html)。
+3. **SPlisHSPlasH official documentation.** SPH 求解器能力、导出支持与许可证。[简介](https://splishsplash.readthedocs.io/en/latest/about.html) · [仓库](https://github.com/InteractiveComputerGraphics/SPlisHSPlasH)。
+4. **MIT OpenCourseWare, Fundamentals of Energy in Buildings, heat-transfer notes.** 自然对流与传热的背景资料。[讲义 PDF](https://ocw.mit.edu/courses/4-42j-fundamentals-of-energy-in-buildings-fall-2010/932ba308aee67d0164ea8b59cec1c4be_MIT4_42JF10_heat.pdf)。
+5. **NIST, Reference Correlations for Thermophysical Properties of Liquid Water at 0.1 MPa.** 温度相关水物性的权威起点；实现时必须评估并记录实际使用的数值。[出版物](https://www.nist.gov/publications/reference-correlations-thermophysical-properties-liquid-water-01-mpa)。
+6. **University of Amsterdam, Why we always spill tea (2019); Investigation of the Teapot Effect (2023).** 关于液体在倾倒边缘附着与脱离的相关研究，而非整壶混合。[大学报道](https://iop.uva.nl/content/news/2019/05/why-we-always-spill-tea.html) · [研究论文](https://appol.ifpan.edu.pl/index.php/appa/article/view/144_26)。
+7. **Fountain mixing in a filling box at low Reynolds numbers, Physical Review Fluids 4, 024501 (2019).** 承接容器混合的相关研究，但其边界条件与密度条件不同。[文章](https://journals.aps.org/prfluids/abstract/10.1103/PhysRevFluids.4.024501)。
+8. **Basilisk official solver documentation.** 不可压缩流动与两相算例的参照选项。[中心格式求解器](https://www.basilisk.fr/src/navier-stokes/centered.h) · [破碎波算例](https://www.basilisk.fr/sandbox/popinet/wave.c)。
+9. **MDN, WebGPU API.** 特性可用性与能力检测；实现时应重新核对浏览器/平台矩阵。[文档](https://developer.mozilla.org/en-US/docs/Web/API/WebGPU_API)。
+10. **GitHub official Pages documentation.** 静态托管与部署方式。[什么是 GitHub Pages？](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) · [发布来源](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)。
+11. **Vite official static deployment guide.** 构建部署与 GitHub Pages 的 base 路径。[指南](https://vite.dev/guide/static-deploy)。
 
-Follow-up literature searches should target “transient draining stratified tank,” “selective withdrawal,” “tilting vessel free-surface mixing,” “Lagrangian transport pouring,” and “natural convection cooling water vessel.” For every candidate, record geometry, Reynolds/Froude/Richardson regime where relevant, thermal and density conditions, dimensionality, validation data, and exactly which claim it supports. Do not mistake similarity of title for applicability.
+后续文献检索应针对「瞬态排空的分层水箱」「选择性取水」「倾斜容器的自由液面混合」「拉格朗日输运倾倒」以及「自然对流冷却水容器」。对每个候选文献，应记录几何、相关时的 Reynolds/Froude/Richardson 区间、热学与密度条件、维数、验证数据，以及它究竟支撑哪一条论断。不要把标题相似误当作适用。
 
-## 18. Extended research: the best browser approach
+## 18. 延伸研究：最佳的浏览器方案
 
-### 18.1 Decision, after comparing alternatives
+### 18.1 方案选择：比较各种替代方案之后
 
-**Start with a CPU-based 2D PIC/FLIP solver in a dedicated Web Worker, implemented in TypeScript, with a pressure projection on a staggered MAC grid. Render labelled parcels using Canvas initially; retain an interface for a WebGL point renderer. Use the MIT-licensed Ten Minute Physics implementation as a reference or audited starting point. Once moving walls and accounting work, compare APIC under identical conditions before selecting a final transfer scheme.**
+**从一个在专用 Web Worker 中运行、用 TypeScript 实现的基于 CPU 的二维 PIC/FLIP 求解器开始，压力投影在交错 MAC 网格上进行。起初用 Canvas 渲染带标签的流体微团；保留一个用于 WebGL 点渲染器的接口。以 MIT 许可的 Ten Minute Physics 实现作为参照或经审计的起点。等运动壁面与记账可用之后，在完全相同条件下比较 APIC，再选定最终的传输格式。**
 
-This recommendation optimizes for the actual priorities: implement quickly, run in Firefox and Chrome, show where liquid originated, expose numerical errors, and deploy statically. It is a project-specific engineering judgment, not a claim that PIC/FLIP is universally the most accurate or fastest method.
+这一建议针对实际优先级做了优化：快速实现、在 Firefox 与 Chrome 中运行、显示液体来源、暴露数值误差、静态部署。它是针对本项目的工程判断，并非声称 PIC/FLIP 在任何情况下都是最准确或最快的方法。
 
-The browser technology and fluid method are independent choices. “WebGPU,” “Three.js,” and “WebAssembly” do not define a fluid model. Similarly, a sound fluid algorithm can still produce misleading results when implemented with incorrect moving boundaries or overly coarse resolution.
+浏览器技术与流体方法的选择彼此独立。「WebGPU」「Three.js」「WebAssembly」都不定义流体模型。同样，一个合理的流体算法，如果在运动边界处理不正确或分辨率过粗的情况下实现，仍可能给出误导性的结果。
 
-### 18.2 What will actually answer the user's question?
+### 18.2 什么才真正回答用户的问题？
 
-The decisive deliverable is a **paired transport experiment**, not just a water animation:
+起决定作用的交付物是一组**配对输运实验**，而不只是一段水的动画：
 
-1. Mark equal-volume initial layers, retaining permanent parcel identities.
-2. Run a recorded tilt-and-return motion and measure actual discharge.
-3. Show the original locations of all parcels that left, highlighted on the initial pot view.
-4. Show the histories and final locations of the parcels that stayed.
-5. Compare against the same initial state left still for the same time.
-6. Repeat with altered spout location, tilt speed, and numerical resolution.
+1. 标出等体积的初始分层，并保留流体微团永久不变的身份。
+2. 运行一段记录在案的倾斜—回正动作，并测量实际出流量。
+3. 在初始壶身视图上高亮显示所有离开的流体微团原本所在的位置。
+4. 显示留下的流体微团的历史与最终位置。
+5. 与同一初始状态静置同样时长的情况作对比。
+6. 改变壶嘴位置、倾斜速度与数值分辨率后重复。
 
-The initial-location highlight is especially important: it gives an immediate visual answer to “which water did I pour?” A cumulative colour chart alone can conceal whether a narrow pathway or a broad region supplied the outflow.
+初始位置的高亮尤其重要：它直观地立即回答「我倒出去的是哪里的水？」仅有一张累计颜色图，可能掩盖出流究竟来自一条狭窄通路还是一个大范围区域。
 
-For three initially equal-volume labels, ideal unbiased discharge would contain one third of each label. Thus a 400 mL discharge would contain about 133.3 mL from each initial label **if the discharge sampled those labels in their initial proportions**. This is a comparison reference, not a predicted result. Matching that ratio does not prove that the remaining pot is well mixed; different flow arrangements can give the same output composition.
+对于三个初始等体积的标签，理想的无偏出流应包含每个标签各三分之一。因此，**若出流按各标签的初始比例采样**，400 mL 的出流中每个初始标签约占 133.3 mL。这是对比参照，并非预测结果。与该比例相符并不能证明壶内剩余液体已经混合均匀；不同的流动格局可以给出相同的输出成分。
 
-The second result must therefore show spatial segregation and regional exchange among remaining parcels, including the survivor-cohort comparison already specified. If outflow composition is balanced but remaining fluid stays layered, the answer is “the pour sampled different regions, but did not homogenize the pot at the measured scale.” If substantial regions barely exchange with their neighbours, show them rather than reporting only a single averaged score.
+因此，第二个结果必须展示剩余流体微团之间的空间分层与区域交换，并包含前文已规定的存留群体对比。若出流成分是均衡的，但剩余液体仍保持分层，答案就是「倾倒从不同区域取样，但在所测量的尺度上并未使壶内均匀化」。若存在相当大的区域几乎不与相邻区域交换，应把这些区域展示出来，而不是只报告一个平均分数。
 
-### 18.3 Method comparison for this project
+### 18.3 面向本项目的方法比较
 
-These rankings express implementation suitability, not measured benchmark scores.
+以下排序表达的是实现上的适用性，而非实测基准分数。
 
-| Candidate | Why it is attractive | What could distort this experiment | Recommended role |
+| 候选方案 | 吸引人之处 | 可能扭曲本实验的因素 | 建议角色 |
 |---|---|---|---|
-| PIC/FLIP with pressure projection | Existing small browser reference; direct parcel histories; clear incompressibility diagnostics | PIC damping, FLIP noise, wall handling, particle corrections | First working solver |
-| APIC with pressure projection | Carries local velocity variation per parcel; promising treatment of rotation and transfer losses | More transfer state; implementation details on a staggered grid matter | First controlled algorithm upgrade |
-| DFSPH | Particle-based transport; addresses density error and velocity divergence | Neighbourhood and boundary treatment; pressure iterations; substantial new implementation | Strong independent comparison or alternative if expertise exists |
-| PBF | Practical interactive incompressibility approximation | Position corrections and stabilizers must be checked against transport metrics | Visual prototype if that becomes the explicit priority |
-| MLS-MPM browser water demos | Existing attractive GPU implementations | A material model and compressibility settings must be assessed, not inferred from appearance | Rendering/GPU reference, not automatic solver replacement |
-| Finite-volume/VOF | Appropriate for a conservation-focused CFD study | More interface and geometry engineering for the first browser version | Higher-fidelity offline work |
+| 带压力投影的 PIC/FLIP | 已有小型浏览器参照；可直接获得流体微团历史；不可压缩性诊断清楚 | PIC 阻尼、FLIP 噪声、壁面处理、粒子校正 | 首个可用求解器 |
+| 带压力投影的 APIC | 每个流体微团携带局部速度变化；在处理旋转与传输损失方面有前景 | 传输状态更多；交错网格上的实现细节影响很大 | 首个受控的算法升级 |
+| DFSPH | 基于粒子的输运；针对密度误差与速度散度 | 邻域与边界处理；压力迭代；需要大量新实现 | 若具备专业能力，是强有力的独立对比或替代方案 |
+| PBF | 实用的交互式不可压缩近似 | 位置校正与稳定化项必须针对输运指标核查 | 若视觉原型成为明确优先级，可采用 |
+| MLS-MPM 浏览器水体演示 | 已有观感良好的 GPU 实现 | 材料模型与可压缩性设置必须评估，不能由外观推断 | 作为渲染/GPU 参照，不自动替换求解器 |
+| 有限体积/VOF | 适合以守恒为核心的 CFD 研究 | 对首个浏览器版本而言，界面与几何工程更多 | 更高保真度的离线工作 |
 
-APIC augments parcel velocities with an affine local representation. The original paper studies transfer dissipation and noise and establishes angular-momentum properties under its stated assumptions. That is motivation to test it here; it does not establish that our complete moving-wall simulation conserves angular momentum or predicts mixing correctly. [12]
+APIC 用仿射的局部表示扩展流体微团速度。原始论文研究了传输耗散与噪声，并在其给定假设下确立了角动量性质。这构成本项目中测试它的动机；但并不能确立我们这套完整的运动壁面模拟会守恒角动量，或能正确预测混合。[12]
 
-There is also a dedicated paper on APIC transfers for MAC grids. Use a consistent formulation from that literature rather than combining equations intended for different grid arrangements. [13]
+还有一篇专门讨论 MAC 网格上 APIC 传输的论文。应采用该文献中自洽的形式，而不要把针对不同网格布局的公式混在一起。[13]
 
-DFSPH combines density-error correction with a divergence-free velocity objective. It is a serious alternative; the paper's reported performance and compression errors are results for its own tests, not performance promises for this browser application. [14]
+DFSPH 把密度误差校正与无散度速度目标结合起来。它是一个值得认真对待的替代方案；论文报告的性能与压缩误差是其自身测试的结果，并非对本浏览器应用的性能承诺。[14]
 
-PBF is designed around iterative density constraints. If evaluated, separately measure the influence of positional corrections and auxiliary stabilization on labelled parcel exchange. [15]
+PBF 以迭代密度约束为核心设计。若要评估，应分别测量位置校正与辅助稳定化对带标签流体微团交换的影响。[15]
 
-### 18.4 What the inspected browser implementations establish
+### 18.4 已查看的浏览器实现能说明什么
 
-**Ten Minute Physics episode 18:** the inspected source contains JavaScript simulation code and WebGL rendering, a PIC/FLIP control, iterative incompressibility correction, particle separation, drift compensation, and a routine that changes particle colours. It has an MIT license header. This is an educational starting point, not a finished pouring instrument. [2]
+**Ten Minute Physics 第 18 集：** 所查看的源码包含 JavaScript 模拟代码与 WebGL 渲染、PIC/FLIP 控制、迭代式不可压缩校正、粒子分离、漂移补偿，以及一个改变粒子颜色的例程。它带有 MIT 许可证声明。这是教学性的起点，并非成熟的倾倒仪器。[2]
 
-Required adaptation decisions:
+移植时必须做出的决定：
 
-- Keep `originId` separate from display RGB; the renderer derives origin colours from immutable IDs.
-- Make stabilization settings explicit and log any parcel displacement they introduce.
-- Add teapot geometry, prescribed wall motion, conservation accounting, and the comparison metrics specified above.
-- Replace frame-dependent assumptions with explicit simulation time and stability controls.
-- Keep an unchanged reference snapshot for regression comparisons during the initial modularization.
+- 把 `originId` 与显示用的 RGB 分开；渲染器从不可变的 ID 推导来源颜色。
+- 把稳定化设置显式化，并记录它们引入的任何流体微团位移。
+- 加入茶壶几何、给定的壁面运动、守恒记账，以及上文规定的对比指标。
+- 用显式的模拟时间与稳定性控制替代依赖帧的假设。
+- 在初期模块化过程中保留一份未改动的参考快照，用于回归对比。
 
-**Splash:** its repository identifies WebGPU simulation and screen-space fluid rendering, based on MLS-MPM, and presents an MIT license. It demonstrates a relevant browser implementation direction. Its attractive surface is not evidence that its model answers PourLab's mixing question. This research inspected the repository description; it did not execute or benchmark the demo. [16]
+**Splash：** 其仓库标明使用 WebGPU 模拟与屏幕空间流体渲染，基于 MLS-MPM，并声明 MIT 许可证。它展示了一个相关的浏览器实现方向。其观感良好的表面并不能证明其模型回答了 PourLab 的混合问题。本次研究查看的是仓库描述；并未运行或基准测试该演示。[16]
 
-**LinzhouLi/WebGPU-Fluid-Simulation:** an additional public browser-fluid example with a linked demonstration was located. The inspected README is sparse, so it is not selected as the main dependency; implementation, license, browser behaviour, and physical model require a separate audit before reuse. [17]
+**LinzhouLi/WebGPU-Fluid-Simulation：** 另找到一个公开的浏览器流体示例，附带可访问的演示。所查看的 README 内容很少，因此未选为主要依赖；在复用之前，其实现、许可证、浏览器行为与物理模型需要另行审计。[17]
 
-No examined source established a ready-made package that already combines realistic teapot motion, origin attribution, defensible mixing metrics, thermal convection, and validation. Plan for a focused custom application built on established algorithms.
+所查看的来源中，没有任何一个能证明存在现成的软件包，同时具备接近真实的茶壶运动、来源归因、站得住脚的混合指标、热对流与验证。应规划一个基于成熟算法、目标明确的定制应用。
 
-### 18.5 Execution and rendering choices
+### 18.5 执行与渲染方面的选择
 
-| Technology | Decision | Reason |
+| 技术 | 决定 | 理由 |
 |---|---|---|
-| JavaScript/TypeScript in a Worker | Required baseline | Easy to inspect, test, and ship; keeps simulation work away from UI events |
-| Canvas 2D | Initial renderer | Minimal graphics infrastructure for labels, parcels, and trajectories |
-| WebGL/WebGL2 | Profile-driven rendering upgrade | Useful for larger point counts without changing the solver |
-| WebGPU compute | Optional later backend | Suitable compute API, but support and device capabilities must be checked |
-| Single-thread WebAssembly inside a Worker | Optional targeted optimization | Can reuse a suitable native core without requiring shared-memory threads |
-| Threaded WebAssembly | Not a baseline dependency | Adds deployment and cross-origin-isolation requirements |
+| Worker 中的 JavaScript/TypeScript | 必需的基线 | 便于检查、测试与交付；把模拟工作与 UI 事件隔开 |
+| Canvas 2D | 初始渲染器 | 用于标签、流体微团与轨迹的最小图形基础设施 |
+| WebGL/WebGL2 | 由性能剖析驱动的渲染升级 | 在不改动求解器的前提下支持更大的点数 |
+| WebGPU 计算 | 后续可选后端 | 计算 API 合适，但支持情况与设备能力必须核查 |
+| Worker 内的单线程 WebAssembly | 可选的有针对性优化 | 可复用合适的原生核心，而不必依赖共享内存线程 |
+| 多线程 WebAssembly | 不作为基线依赖 | 会增加部署与跨源隔离要求 |
 
-MDN currently labels WebGPU as not Baseline. Do not assume every Chrome or Firefox installation exposes a usable adapter; browser version, OS, driver, and hardware matter. Test adapter/device creation and required limits. Fall back before starting a run, not by silently swapping algorithms midway through one. [9]
+MDN 目前把 WebGPU 标注为尚未进入 Baseline。不要假定每个 Chrome 或 Firefox 安装都提供可用的适配器；浏览器版本、操作系统、驱动与硬件都有影响。应测试适配器/设备的创建以及所需限制。回退应发生在运行开始之前，而不是在一次运行中途悄悄换算法。[9]
 
-Web Workers support transferring ownership of buffers. Use reusable render snapshots; transferring a buffer makes it unavailable to its sender until ownership returns. Worker transport and graphics upload overhead must be included in performance measurements. [18]
+Web Worker 支持转移缓冲区所有权。应使用可重复使用的渲染快照；转移缓冲区会使发送方在所有权返回之前无法使用它。worker 传输与图形上传的开销必须计入性能测量。[18]
 
-Emscripten pthreads rely on SharedArrayBuffer and the appropriate isolation headers. Its documentation also calls for separate threaded and non-threaded builds when both modes are needed. A simple single-thread Worker baseline avoids making those conditions part of the GitHub Pages launch requirements. [19]
+Emscripten 的 pthreads 依赖 SharedArrayBuffer 与相应的隔离响应头。其文档还要求在需要两种模式时分别构建多线程与非多线程版本。简单的单线程 worker 基线可以避免把这些条件变成 GitHub Pages 上线要求的一部分。[19]
 
-WebGL is a graphics API; using fragment shaders for simulation is possible, but do not undertake a GPU solver rewrite merely because the particle renderer is slow. Profile solver time and renderer time separately. [20]
+WebGL 是图形 API；用片元着色器做模拟是可行的，但不要仅仅因为粒子渲染慢就着手重写 GPU 求解器。应分别剖析求解器时间与渲染器时间。[20]
 
-### 18.6 Pressure solver: prioritize measurable convergence
+### 18.6 压力求解器：优先追求可测量的收敛
 
-For the first rectangular benchmark, a small iterative pressure solver is useful for debugging. For the teapot, implement a residual-controlled solver with an iteration cap, failure reporting, and tests for the actual moving-boundary discretization. A fixed iteration count alone does not establish comparable incompressibility at different grid sizes.
+对于最初的矩形基准，小型迭代压力求解器便于调试。对于茶壶，应实现受残差控制、带迭代上限与失败报告的压力求解器，并针对实际的运动边界离散化编写测试。仅靠固定的迭代次数，无法保证不同网格尺寸下具有可比的不压缩性。
 
-A matrix-free preconditioned conjugate-gradient solver is a reasonable next choice for a symmetric positive-definite pressure system; start with a simple documented preconditioner. Verify symmetry and boundary assembly before using PCG. Handle disconnected liquid regions and pressure nullspaces, including pressure gauges for any fully enclosed all-Neumann component. Do not assume PCG fixes a malformed system.
+对于对称正定的压力系统，无矩阵的预条件共轭梯度求解器是合理的下一步选择；先用一个简单的、记录在案的预条件子。使用 PCG 之前，应核实对称性与边界组装。要处理不连通的液体区域与压力零空间，对任何完全封闭的全 Neumann 分量设置压力参考点。不要假定 PCG 能修正一个本身构造错误的系统。
 
-Bridson's course page provides pressure-solver reference code using modified incomplete Cholesky preconditioning. Treat that as a reference, not a requirement to port every component immediately. [21]
+Bridson 的课程页面提供了使用修正不完全 Cholesky 预条件的压力求解器参考代码。把它当作参照，而不要求立即移植每个组件。[21]
 
-Record both residual and post-projection divergence. Near narrow outlets, also inspect local boundary fluxes: a small global average error can hide a physically important local defect.
+应同时记录残差与投影后的散度。在狭窄出口附近，还要检查局部边界通量：很小的全局平均误差可能掩盖物理上重要的局部缺陷。
 
-### 18.7 Benchmark plan before committing to an upgrade
+### 18.7 决定升级之前的基准计划
 
-Build the baseline first, then run a small, controlled PIC/FLIP-versus-APIC comparison. Keep geometry, motion, initial particle distribution, grid, pressure tolerances, and diagnostics fixed. Run at least three resolutions, and repeat the finest case with a smaller maximum timestep. APIC must not be compared against an intentionally poor FLIP configuration.
+先搭好基线，再运行一次小型、受控的 PIC/FLIP 与 APIC 对比。几何、运动、初始粒子分布、网格、压力容差与诊断信息都保持一致。至少跑三种分辨率，并用更小的最大时间步重复最细的那一组。不得让 APIC 与一个刻意配置得很差的 FLIP 作对比。
 
-Use four scenes:
+使用四个场景：
 
-1. **Transfer-only affine velocity test:** isolate the transfer operators; test constant and linear velocity fields, including rotation, under suitable support conditions. Do not confuse this with a free-surface rigidly rotating equilibrium.
-2. **Hydrostatic tank:** measure spurious motion, surface drift, and pressure convergence.
-3. **Tilt without spilling:** inspect wall work, circulation, and artificial parcel exchange.
-4. **Spouted pour:** compare discharge history, origin fractions, retained-fluid metrics, and loss accounting.
+1. **仅传输的仿射速度测试：** 把传输算子单独隔离出来；在合适的支撑条件下测试常数与线性速度场，包括旋转。不要把这与带自由液面的刚体旋转平衡混淆。
+2. **静水槽：** 测量虚假运动、液面漂移与压力收敛。
+3. **不溢出的倾斜：** 检查壁面做功、环流与人为造成的流体微团交换。
+4. **带壶嘴的倾倒：** 对比出流历史、来源占比、存留液体指标与损失记账。
 
-For each, record errors, runtime per simulated second, memory, solver iterations, and stabilization activity. Select APIC only if the results justify its additional complexity. Retain the other transfer mode as a research comparison where maintainable.
+对每个场景，记录误差、每模拟秒的运行时间、内存、求解器迭代次数与稳定化活动。只有当结果足以证明 APIC 增加的复杂度合理时才选用它。在可维护的前提下，保留另一种传输模式作为研究对比。
 
-Do not judge a solver solely by frames per second. A renderer can remain smooth while the simulation runs slowly, and an inexpensive under-converged pressure solve can look fast while changing the answer.
+不要只凭每秒帧数评判求解器。渲染器可以保持流畅，而模拟却在缓慢运行；一个代价低廉、收敛不足的压力求解也可能显得很快，同时却在改变答案。
 
-### 18.8 When 3D matters more than another browser optimization
+### 18.8 何时三维比再做一次浏览器优化更重要
 
-The principal physical limitation is not the programming language: it is dimensionality and unresolved flow. A 2D slice prevents liquid from moving around the sides of the pot or an infuser and changes the routes available to feed the spout. More particles on that same slice do not remove this limitation.
+主要的物理局限来自维数与未被解析的流动，与编程语言无关。二维切片阻止了液体绕过壶体两侧或滤网运动，也改变了可供给壶嘴的路径。在同一张切片上增加粒子并不能消除这一局限。
 
-If the project moves from “explain the mechanism” to “predict our actual teapot,” prioritize a measured geometry and selected 3D comparisons over elaborate rendering or endless 2D optimization. The version numbering above is a delivery plan, not a requirement to finish all thermal features before any 3D work. An isothermal 3D comparison can be more informative than adding detailed heat transfer to an unrepresentative 2D geometry.
+如果项目从「解释机理」转向「预测我们这只真实的茶壶」，应优先考虑实测几何与选定的三维对比，而不是精细渲染或无休止的二维优化。上文的版本编号是交付计划，并不要求在做任何三维工作之前先完成所有热学特性。等温的三维对比，可能比在缺乏代表性的二维几何上增加细致的传热更有信息量。
 
-Neither this research nor the current document supplies a measured percentage of whole-pot mixing. Any later percentage must identify the geometry, motion, initial state, measurement scale, solver settings, and validation evidence behind it.
+本次研究与本文档都没有给出整壶混合的实测百分比。日后任何百分比都必须说明其背后的几何、运动、初始状态、测量尺度、求解器设置与验证证据。
 
-### 18.9 Concrete additions to the agent backlog
+### 18.9 对代理任务清单的具体补充
 
-- [ ] Pin the reference implementation revision and preserve its MIT notices.
-- [ ] Add immutable origin IDs and an initial-position discharge map before visual polish.
-- [ ] Add separate `TransferScheme`, `PressureSolver`, and `Renderer` interfaces without building unused backends.
-- [ ] Implement residual and divergence reporting and benchmark the pressure solver.
-- [ ] Add a headless benchmark runner and machine-readable results.
-- [ ] Implement the four comparison scenes above.
-- [ ] Compare PIC/FLIP and APIC only after moving boundaries and outflow tests pass.
-- [ ] Record numerical particle-correction displacement separately from velocity-based advection.
-- [ ] Document what existing demo code was reused, changed, or intentionally omitted.
-- [ ] Test the baseline in both Firefox and Chrome with WebGPU unavailable.
-- [ ] Add a short result explanation answering both “where did the cup's liquid start?” and “what happened to the liquid left behind?”
+- [ ] 固定参考实现的修订版本，并保留其 MIT 声明。
+- [ ] 在视觉打磨之前，加入不可变的来源 ID 与初始位置—出流映射。
+- [ ] 加入独立的 `TransferScheme`、`PressureSolver` 与 `Renderer` 接口，同时不构建未使用的后端。
+- [ ] 实现残差与散度报告，并对压力求解器做基准测试。
+- [ ] 加入无头基准运行器与机器可读的结果。
+- [ ] 实现上文的四个对比场景。
+- [ ] 仅在运动边界与出流测试通过之后，才比较 PIC/FLIP 与 APIC。
+- [ ] 把数值粒子校正产生的位移与基于速度的平流分开记录。
+- [ ] 记录复用了哪些现有演示代码、做了哪些修改、有意省略了什么。
+- [ ] 在 WebGPU 不可用的情况下，于 Firefox 与 Chrome 中测试基线。
+- [ ] 加入简短的结果说明，同时回答「杯里的液体来自哪里？」与「留下的液体发生了什么？」
 
-### 18.10 Additional research sources
+### 18.10 补充研究文献
 
-12. Jiang, Schroeder, Selle, Teran, and Stomakhin, **The Affine Particle-In-Cell Method** (2015). [Author-hosted paper](https://math.ucdavis.edu/~jteran/papers/JSSTS15.pdf).
-13. Ding, Shinar, and Schroeder, **Affine particle in cell method for MAC grids and fluid simulation**, Journal of Computational Physics 408 (2020). [University repository](https://escholarship.org/uc/item/0vc0g86n).
-14. Bender and Koschier, **Divergence-Free Smoothed Particle Hydrodynamics** (2015). [Authors' research group page](https://animation.rwth-aachen.de/publication/054/).
-15. Macklin and Müller, **Position Based Fluids** (2013). [Author-hosted paper](https://matthias-research.github.io/pages/publications/pbf_sig_preprint.pdf).
-16. **Splash**, project repository and README. [Source](https://github.com/matsuoka-601/Splash).
-17. **WebGPU-Fluid-Simulation**, project repository and README. [Source](https://github.com/LinzhouLi/WebGPU-Fluid-Simulation).
-18. MDN, **Using Web Workers**, especially transferable objects. [Documentation](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers).
-19. Emscripten, **Pthreads support**. [Documentation](https://emscripten.org/docs/porting/pthreads.html).
-20. MDN, **WebGL: 2D and 3D graphics for the web**. [Documentation](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API).
-21. Bridson and Müller-Fischer, **Fluid Simulation for Computer Animation**, pressure-solver reference code. [Course page](https://www.cs.ubc.ca/~rbridson/fluidsimulation/).
+12. Jiang, Schroeder, Selle, Teran, and Stomakhin, **The Affine Particle-In-Cell Method** (2015). [作者托管论文](https://math.ucdavis.edu/~jteran/papers/JSSTS15.pdf)。
+13. Ding, Shinar, and Schroeder, **Affine particle in cell method for MAC grids and fluid simulation**, Journal of Computational Physics 408 (2020). [大学机构库](https://escholarship.org/uc/item/0vc0g86n)。
+14. Bender and Koschier, **Divergence-Free Smoothed Particle Hydrodynamics** (2015). [作者研究组页面](https://animation.rwth-aachen.de/publication/054/)。
+15. Macklin and Müller, **Position Based Fluids** (2013). [作者托管论文](https://matthias-research.github.io/pages/publications/pbf_sig_preprint.pdf)。
+16. **Splash**, 项目仓库与 README. [源码](https://github.com/matsuoka-601/Splash)。
+17. **WebGPU-Fluid-Simulation**, 项目仓库与 README. [源码](https://github.com/LinzhouLi/WebGPU-Fluid-Simulation)。
+18. MDN, **Using Web Workers**, 尤其是可转移对象. [文档](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers)。
+19. Emscripten, **Pthreads support**. [文档](https://emscripten.org/docs/porting/pthreads.html)。
+20. MDN, **WebGL: 2D and 3D graphics for the web**. [文档](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API)。
+21. Bridson and Müller-Fischer, **Fluid Simulation for Computer Animation**, 压力求解器参考代码. [课程页面](https://www.cs.ubc.ca/~rbridson/fluidsimulation/)。
 
-Research status: papers, official documentation, and selected source/README content were inspected. No candidate application was executed, no browser compatibility benchmark was performed, and no new simulation data were produced in this research update. The recommendation is ready for implementation and experimental testing, not presented as the outcome of those tests.
+研究状态：已查看论文、官方文档与选定的源码/README 内容。本次研究更新未运行任何候选应用，未做浏览器兼容性基准测试，也未产生新的模拟数据。该建议已可进入实现与实验测试，并非这些测试的结果。

@@ -1,10 +1,10 @@
-# Architecture
+# 架构
 
-PourLab is a static web application: everything runs in the visitor's browser. The diagrams follow the
-[C4 model](https://c4model.com/) (context → containers → components) and add flowcharts for the two
-runtime loops that matter: the simulation substep and the render/worker exchange.
+> 中文译本（2026 年 12 月）：由 PourLab 中文版维护者译自上游英文原文；代码标识符、命令与文献标题保留英文。如与上游英文版有出入，以上游为准。
 
-## Level 1 — System context
+PourLab 是一个静态 Web 应用：一切都运行在访问者的浏览器里。各图沿用[C4 模型](https://c4model.com/)（上下文 → 容器 → 组件），并为两个真正关键的运行时循环补了流程图：仿真子步，以及渲染与 worker 之间的交换。
+
+## 第 1 层 — 系统上下文
 
 ```mermaid
 C4Context
@@ -20,7 +20,7 @@ C4Context
   Rel(gha, pages, "Deploys dist/")
 ```
 
-## Level 2 — Containers
+## 第 2 层 — 容器
 
 ```mermaid
 C4Container
@@ -43,7 +43,7 @@ C4Container
   Rel(pages, ui, "Static files")
 ```
 
-## Level 3 — Components
+## 第 3 层 — 组件
 
 ```mermaid
 C4Component
@@ -85,7 +85,7 @@ C4Component
   Rel(solver, motion, "asks for tilt")
 ```
 
-## Offline verification and reference tools (Node, not shipped to the browser)
+## 离线校核与参考工具（Node，不随浏览器发布）
 
 ```mermaid
 flowchart LR
@@ -112,7 +112,7 @@ flowchart LR
   J --> V[docs/validation.md]
 ```
 
-## Simulation substep
+## 仿真子步
 
 ```mermaid
 flowchart TD
@@ -135,7 +135,7 @@ flowchart TD
   O --> P
 ```
 
-## Render loop and worker exchange
+## 渲染循环与 worker 交换
 
 ```mermaid
 sequenceDiagram
@@ -158,11 +158,9 @@ sequenceDiagram
   end
 ```
 
-## Live 3D run (WebGPU)
+## 实时 3D 运行（WebGPU）
 
-The live mode (`src/view3d/live.ts`, `src/gpu3d/solver.ts`) runs the same substep as the 3D reference on the
-GPU. One substep is one command buffer. For stepping, the CPU reads back a 64-byte stats block. It needs this block for the
-next stable substep and for the pour controller. That readback is pipelined one substep behind.
+实时模式（`src/view3d/live.ts`、`src/gpu3d/solver.ts`）在 GPU 上运行与 3D 参考实现相同的子步。一个子步对应一个命令缓冲区。逐步推进时，CPU 会回读一个 64 字节的统计块。下一个稳定子步与倾倒控制器都需要这个块。该回读以落后一个子步的方式流水化。
 
 ```mermaid
 sequenceDiagram
@@ -185,25 +183,17 @@ sequenceDiagram
   end
 ```
 
-The parcels are drawn with WebGL, not straight from the solver's buffer. On hybrid-GPU laptops,
-Chromium cannot present a WebGPU canvas from the discrete GPU (see `docs/validation.md`).
+流体微团用 WebGL 绘制，不直接从求解器缓冲区取。在混合 GPU 笔记本上，Chromium 无法从独立 GPU 呈现 WebGPU 画布（见 `docs/validation.md`）。
 
-## Resource ownership and rendering cost
+## 资源归属与渲染开销
 
-The 2D worker owns parcel state. Snapshot arrays are copied before transfer; the sender never detaches solver arrays.
-The interface allows one outstanding frame request. Timeline storage includes positions, statuses, speed and optional temperature.
+2D worker 持有流体微团状态。快照数组在传输前先复制；发送方从不会以转移的方式交出求解器数组。接口只允许一个尚未完成的帧请求。时间轴存储包含位置、状态、速度以及可选温度。
 
-The initial-position map is cached by experiment, status values and theme.
-Position changes alone cannot change that map. A changed status or theme invalidates it.
-At 20,000 parcels or more, supported opaque origin views rasterize every parcel into a cached offscreen image.
-This avoids enormous overlapping paths. Other opaque views use consecutive-colour paths. Translucent colours, glow and shape markers retain individual drawing.
-Painter order and origin labels remain unchanged.
+初始位置图按实验、状态取值和主题缓存。仅位置变化无法改变该图；状态或主题改变则使其失效。流体微团达到 20,000 个或更多时，受支持的不透明来源视图会把每个流体微团栅格化到一张缓存的离屏图像中。这样避免了数量庞大的重叠路径。其他不透明视图使用连续着色的路径。半透明颜色、发光和形状标记仍逐个绘制。绘制顺序与来源标签保持不变。
 
-A 3D viewer owns its scene geometry, materials and controls.
-The live loader also owns its GPU device. Disposal releases these resources before a replacement run starts.
-Startup is serialized. Failed live work stops playback and reports a message.
+3D 查看器持有自己的场景几何、材质和控件。实时加载器还持有自己的 GPU 设备。释放会在替换运行开始之前回收这些资源。启动是串行化的。实时任务失败时会停止回放并给出提示信息。
 
-## Delivery pipeline
+## 交付流水线
 
 ```mermaid
 flowchart LR

@@ -93,20 +93,23 @@ lint 工具链暂时把 `minimatch` 覆盖为 **11.0.6**，以规避 [GHSA-g3hv-
 
 ## 文档
 
-> 以下文档目前仍是英文（上游原文），中文版只覆盖应用界面。
+> `docs/` 下的技术文档已全部译为中文（2026 年 12 月），代码标识符、命令与文献标题保留英文。上游英文原文见 <https://github.com/marcelpetrick/teapotFluidSimulation/tree/main/docs>。
 
-- [对抗式自我审查](docs/red-team.md)——遗漏的缺陷、纠正措施与遗留问题
 - [用户指南](docs/guide.md)——操作步骤、控件、结果与限制
-- [审查发现](docs/review.md)——确认的缺陷、修正与审查边界
-- [性能证据](docs/performance.md)——测量与参考状态检查
+- [物理与数值方法](docs/physics.md)——方程、离散化、控制器、指标及其限制
+- [验证报告](docs/validation.md)——实测验证、细化、敏感性、性能、3D CPU 与 GPU 结果
 - [需求矩阵](docs/requirements.md)——151 条愿景需求、证据与剩余缺口
+- [架构说明](docs/architecture.md)——C4 图与运行时流程图
+- [交付计划](docs/plan.md)——阶段 A–F 的完成情况
+- [产品规格](docs/vision.md)——原始愿景、调研与实现决策
+- [性能证据](docs/performance.md)——测量结果与参考状态检查
+- [对抗式自我审查](docs/red-team.md)——遗漏的缺陷、纠正措施与遗留问题
+- [审查发现](docs/review.md)——确认的缺陷、修正与审查边界
+- [文献来源](docs/sources.md)——所用文献及其用途
+- [第三方声明](docs/THIRD_PARTY_NOTICES.md)——第三方组件与许可证
 - [项目主问题](questions.md)——之后才能回答的测量与偏好
-- [`docs/physics.md`](docs/physics.md)——方程、离散化、控制器、指标及其限制
-- [`docs/validation.md`](docs/validation.md)——实测验证、细化、敏感性、性能、3D CPU 与 GPU 结果
-- [`docs/architecture.md`](docs/architecture.md)——C4 图与运行时流程图
-- [`docs/sources.md`](docs/sources.md)——所用文献
 - [`scripts/README.md`](scripts/README.md)——辅助脚本（可验证提交、GIF 渲染、标定等）
-- [`docs/vision.md`](docs/vision.md) · [`docs/plan.md`](docs/plan.md) · [`AGENTS.md`](AGENTS.md)——规格、计划与贡献规则
+- [`AGENTS.md`](AGENTS.md)——贡献规则
 
 ## 汉化说明
 

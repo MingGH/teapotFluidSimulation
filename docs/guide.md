@@ -1,99 +1,83 @@
-# Run and interpret PourLab
+# 运行与解读 PourLab
 
-## Start an experiment
+> 中文译本（2026 年 12 月）：由 PourLab 中文版维护者译自上游英文原文；代码标识符、命令与文献标题保留英文。如与上游英文版有出入，以上游为准。
 
-1. Open the [public app](https://marcelpetrick.github.io/teapotFluidSimulation/).
-2. Keep the default preset for your first run.
-3. Press **Pour 400 mL**.
-4. Wait for the pot to return upright.
-5. Read the actual poured volume and the origin shares.
+## 开始一次实验
 
-Blue, green and orange identify the starting layers. A parcel keeps its origin label throughout the run.
-The displayed vessel is a 2D cross-section. The spout is enlarged so the grid can resolve it.
+1. 打开[公开应用](https://marcelpetrick.github.io/teapotFluidSimulation/)。
+2. 首次运行时保留默认预设。
+3. 按下**倒出 400 mL**（Pour 400 mL）。
+4. 等待壶身回到竖直位置。
+5. 读取实际倒出的体积与各来源占比。
 
-The receiving glass shows collected composition. It does not simulate flow inside a cup.
+蓝色、绿色和橙色标识起始层。流体微团在整个运行过程中保持其来源标签。显示的容器是一幅 2D 截面。壶嘴经过放大，以便网格能够分辨它。
 
-## Compare experiments
+接水杯显示已收集液体的组成。该视图不模拟杯内的流动。
 
-Press **Compare with no pour** to keep the current settings with a stationary vessel.
-This comparison uses the same duration, fill, seed and numerical settings.
+## 对比实验
 
-Press **Try a slower pour** to load the slow reference preset.
-This loads that preset's settings. Compare the actual discharged volumes before interpreting the mixing scores.
+按下**与「不倾倒」对比**（Compare with no pour），可在容器保持静止的条件下沿用当前设置。该对比使用相同的时长、装量、随机种子和数值设置。
 
-Use **Change the pot** to compare outlet geometry.
-Changing geometry also changes the seeded parcels. It cannot preserve an identical initial particle layout.
+按下**试试更慢地倒**（Try a slower pour），可载入慢速参考预设。这会载入该预设的设置。在解读混合评分之前，先比较实际出流体积。
 
-## Read the results
+使用**换个壶**（Change the pot）可对比不同的出口几何。更换几何也会改变按种子生成的流体微团。它无法保持完全相同的初始粒子布局。
 
-| Result                   | Meaning                                                     | Limit                                              |
-| ------------------------ | ----------------------------------------------------------- | -------------------------------------------------- |
-| Origin share             | Fraction of collected liquid from each starting layer.      | It describes this geometry and motion.             |
-| Bias B                   | Poured share divided by initial share.                      | B = 1 means proportional sampling.                 |
-| Segregation S            | Unevenness of origin composition at a stated spatial scale. | It is not a universal percentage mixed.            |
-| Survivor comparison      | The same remaining parcels, initially and now.              | It separates rearrangement from selective removal. |
-| Represented-volume drift | Change in the volume represented by occupied grid cells.    | It can exceed 1% despite a closed parcel ledger.   |
+## 解读结果
 
-Treat the results as exploratory. No measured real-pot experiment has validated this model.
-See [validation](validation.md) for the numerical evidence and failed acceptance gates.
+| 结果         | 含义                                           | 限制                                    |
+| ------------ | ---------------------------------------------- | --------------------------------------- |
+| 来源占比     | 收集到的液体中各起始层所占的比例。             | 它描述的是本几何与本运动条件。          |
+| 偏差 B       | 倒出占比除以初始占比。                         | B = 1 表示按比例采样。                  |
+| 分离度 S     | 在给定空间尺度上来源组成的不均匀程度。         | 它不能当作通用的混合百分比。            |
+| 幸存者对比   | 同一批剩余流体微团在初始时刻与当前时刻的状态。 | 它把重新排列与选择性移除区分开来。      |
+| 表征体积漂移 | 被占据的网格单元所代表体积的变化。             | 即使流体微团账目闭合，它也可能超过 1%。 |
 
-## Edit a vessel
+请把这些结果当作探索性结果。尚无实测的真实茶壶实验验证过本模型。数值证据与未通过的验收门限见[验证](validation.md)。
 
-1. Open **Draw your own pot**.
-2. Choose a template.
-3. Select a point by tapping it or pressing **Next point**.
-4. Drag the point to change the wall.
-5. Use **Add point after selection** to add detail.
-6. Press **Use this pot**.
+## 编辑容器
 
-The orange endpoint is the pouring lip. Keep the upper opening clear.
-The blue area previews the fill. Applying a shallow pot can lower the fill to prevent overflow.
+1. 打开**自己画一个壶**（Draw your own pot）。
+2. 选择一个模板。
+3. 点按某一点，或按下**下一个点**（Next point）来选中它。
+4. 拖动该点以改变壁面。
+5. 使用**在选中点后插入**（Add point after selection）补充细节。
+6. 按下**使用这个壶**（Use this pot）。
 
-Keyboard: Home selects the back rim. End selects the lip.
-Arrow keys move the selected point by 1 mm. Hold Shift for 5 mm steps.
+橙色端点是壶唇。保持上部开口通畅。蓝色区域是装量的预览。应用较浅的壶时，装量可能被下调，以避免溢出。
 
-The editor represents a wall cross-section. It does not create a closed lid or a measured 3D teapot.
+键盘：Home 选中后侧壶沿。End 选中壶唇。方向键每次将选中点移动 1 mm。按住 Shift 则以 5 mm 为步长。
 
-![Vessel editor on a phone-sized viewport](editor-phone.png)
+编辑器绘制的是壁面截面。它不会生成封闭的壶盖，也不会生成经过实测的 3D 茶壶。
 
-## Choose performance settings
+![手机尺寸视口下的容器编辑器](editor-phone.png)
 
-Start with **44 cells** and **4 parcels per cell** on a slow device.
-Turn off pathlines and shape markers if drawing becomes expensive.
-Use the lab look to avoid the extra glow pass.
+## 选择性能设置
 
-Increase resolution only for a new run. More parcels increase computation and memory use.
-The maximum setting has about 180,000 parcels. A fast redraw does not make that solver run in real time.
+在较慢的设备上，从 **44 格**与**每格 4 个流体微团**开始。如果绘制开销变大，关闭迹线（Pathlines）和形状标记（Shape markers）。将**外观**（Look）设为「实验室（Lab）」，可省去额外的发光通道。
 
-At high parcel counts, opaque starting-layer views use a pixel buffer.
-All parcels remain in the simulation and metrics. Glow and shape markers retain the ordinary renderer.
+只在新一次运行时提高分辨率。更多流体微团会增加计算量与内存占用。最高设置约有 180,000 个流体微团。重绘速度快，并不意味着该求解器能以实时速度运行。
 
-Scrubbing updates the scene, collector and initial-position map.
-Charts and tables retain the latest experiment measurements; the timeline label states this explicitly.
+在流体微团数量很高时，不透明的起始层视图使用像素缓冲区。所有流体微团仍参与模拟与指标计算。发光与形状标记仍由常规渲染器绘制。
 
-Read the status line for achieved simulation speed.
-If the device falls behind, simulated time slows. The solver keeps stable substeps.
+拖动时间轴会更新场景、接水杯和初始位置图。图表与表格保留最近一次实验的测量值；时间轴标签已明确说明这一点。
 
-A CPU-throttled desktop test is not a phone certification.
-See [performance evidence](performance.md) and the [open hardware question](../questions.md).
+从状态行读取实际达到的模拟速度。如果设备性能跟不上，模拟时间会放慢。求解器仍保持稳定的子步。
 
-## Choose a 3D mode
+桌面端的 CPU 降频测试不能作为手机端认证。参见[性能证据](performance.md)与[未决的硬件问题](../questions.md)。
 
-**Open 3D recording** plays an offline CPU result.
-It does not compute a new physical experiment.
+## 选择 3D 模式
 
-**Run 3D live on your GPU** starts the optional WebGPU solver.
-It shows its measured speed. WebGPU needs a usable browser adapter and driver.
+**打开 3D 录像**（Open 3D recording）会回放离线 CPU 结果。它不会计算新的物理实验。
 
-If a live run fails, start a new live run to request a fresh GPU device, or open the recording.
-The 2D baseline does not require WebGPU.
+**在你的 GPU 上跑 3D 实时**（Run 3D live on your GPU）会启动可选的 WebGPU 求解器。它会显示实测速度。WebGPU 需要可用的浏览器适配器与驱动。
 
-## Save evidence
+如果实时运行失败，可重新开始一次实时运行以申请新的 GPU 设备，或打开录像。2D 基准版本不需要 WebGPU。
 
-- **JSON record** saves configuration, versions, diagnostics, limitations and manual inputs.
-- **CSV metrics** saves time history and discharge bins.
-- **PNG** saves the displayed scene.
-- **Copy share link** saves initial settings. It does not encode a later manual tilt history.
+## 保存证据
 
-Export JSON to retain the manual input history.
-Do not infer reproducibility from an image alone.
+- **导出 JSON 记录**（JSON record）会保存配置、版本、诊断信息、限制说明和手动输入。
+- **导出 CSV 指标**（CSV metrics）会保存时间历程和出流分箱。
+- **PNG** 会保存当前显示的场景。
+- **复制分享链接**（Copy share link）会保存初始设置。它不会把之后的手动倾斜历史编码进去。
+
+如需保留手动输入历史，请导出 JSON。不要仅凭一张图像推断可复现性。

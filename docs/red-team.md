@@ -1,50 +1,45 @@
-# Adversarial self-review
+# 对抗式自我审查
 
-Scope: challenge the previous review and release v0.13.4, then implement confirmed improvements.
-The previous test pass was useful evidence. It did not establish complete correctness or full requirement coverage.
+> 中文译本（2026 年 12 月）：由 PourLab 中文版维护者译自上游英文原文；代码标识符、命令与文献标题保留英文。如与上游英文版有出入，以上游为准。
 
-## Questions I should have asked earlier
+范围：质疑上一次审查与 v0.13.4 版本，然后落实已确认的改进。上一轮测试通过是有用的证据。它并未确立完全的正确性，也未确立完整的需求覆盖。
 
-| Question                                                    | What the second pass found                                                                               | Action                                                                                                 |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Do all scene components refer to the selected time?         | Timeline parcels and the initial map were historical; the collector still showed latest totals.          | Derive collector volume from the stored statuses. Identify charts and tables as latest measurements.   |
-| Can the user recover after a GPU device is lost?            | Play could retry a failed backend, and Restart reused its device.                                        | Stop failed backends, disable stale controls and expose fresh-device startup or recording fallback.    |
-| Are final live results current?                             | The last pipelined statistics could remain one step behind when the viewer stopped.                      | Flush statistics after completion. Avoid flushing pauses, which would change the substep-lag contract. |
-| Does lower submission cost mean smoother displayed updates? | No. The maximum-count path submitted quickly but sustained only about 10.9 paced redraw opportunities/s. | Add paced measurements and an active-pour case. Use a pixel buffer for dense opaque origin views.      |
-| Did end-to-end tests exercise the intended checkout?        | A concurrent test attached to another staged preview through Playwright server reuse.                    | Refuse existing servers. Test maximum-count native rendering in both engines.                          |
-| Does a linked test file prove a requirement?                | No. The matrix identifies evidence locations; it cannot prove every assertion or physical accuracy.      | Retain explicit partial states and human review. Do not present the matrix as a certification.         |
-| Did publication establish physical validity?                | No. The represented-volume drift gate remains unmet, and no real-pot validation exists.                  | Keep exploratory labels and the failed gate visible. Do not turn missing measurements into a pass.     |
+## 我早该提出的问题
 
-## Weaknesses in my first review
+| 问题                                   | 第二轮发现的情况                                                       | 处理                                                                                 |
+| -------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 场景中的各组件是否都对应所选时刻？     | 时间轴上的流体微团和初始位置图处于历史状态；接水杯仍显示最新累计值。   | 由已存储的状态推导接水杯体积。把图表与表格标注为最新测量值。                         |
+| GPU 设备丢失后，用户能否恢复？         | 「播放」可能重试失败的后端，「重新开始」复用了它的设备。               | 停止失败的后端，禁用失效控件，并提供新设备启动或录像回退。                           |
+| 最终的实时结果是否为最新？             | 查看器停止时，最后一批流水线统计可能仍落后一步。                       | 完成后刷新统计。避免在暂停时刷新，否则会改变子步滞后的约定。                         |
+| 提交开销更低是否意味着显示更新更流畅？ | 否。最高粒子数路径提交很快，但按节拍只能维持约 10.9 次/s 的重绘机会。  | 增加按节拍测量的用例，以及一个正在倾倒的用例。对密集的不透明来源视图使用像素缓冲区。 |
+| 端到端测试是否运行在预期的检出目录上？ | 一次并发测试通过 Playwright 的服务器复用，挂到了另一个暂存预览上。     | 拒绝使用已存在的服务器。在两种浏览器引擎中测试最高粒子数的原生渲染。                 |
+| 关联测试文件是否能证明某条需求？       | 否。矩阵标出证据所在位置；它无法证明每一条断言，也无法证明物理准确性。 | 保留明确的「部分完成」状态与人工审查。不要把矩阵当作认证。                           |
+| 发布是否确立了物理有效性？             | 否。表征体积漂移门限仍未满足，也不存在真实茶壶的验证。                 | 保留探索性标注并公开显示未通过的门限。不要把缺失的测量改写成通过。                   |
 
-I checked stored scalar arrays without checking the collector at the same timestamp.
-I checked that failures stopped playback without testing the complete recovery journey.
-I qualified the render-call timings in the docs, but the headline numbers still did not establish smooth frame cadence.
+## 我第一次审查中的不足
 
-The corrective tests now exercise these cross-component contracts.
-The high-count browser test checks native image compositing, immutable state and an intact background.
-The unit tests check clipping, painter order, origin colours, highlights, buffer reuse and safe fallbacks.
+我检查了已存储的标量数组，却没有在同一时间戳上检查接水杯。我检查了失败会停止播放，却没有测试完整的恢复路径。我在文档中为渲染调用耗时加了限定，但核心数字仍未能确立稳定的帧节奏。
 
-## Changes and evidence
+现在的纠正性测试会检验这些跨组件约定。高粒子数的浏览器测试检查原生图像合成、状态不可变以及背景完整。单元测试检查裁剪、绘制顺序、来源颜色、高亮、缓冲区复用和安全回退。
 
-- [Application regression tests](../tests/app.test.ts): historical collector and fresh-device recovery.
-- [Live viewer tests](../tests/live3d.test.ts): failed-backend lockout and final statistics flush.
-- [Raster tests](../tests/dense.test.ts): exact origin colours, no state mutation, clipping and fallback rules.
-- [Browser tests](../e2e/app.spec.ts): maximum-count native rendering in Chromium and Firefox.
-- [Performance method](performance.md) and [raw paced samples](../benchmarks/red-team-ui.json).
+## 改动与证据
 
-The paced maximum-count sample improved from about 10.9 to 60 redraw opportunities/s.
-This is a short local rendering test. It does not certify maximum-resolution solver throughput or a real smartphone.
+- [应用回归测试](../tests/app.test.ts)：接水杯的历史统计与新设备恢复。
+- [实时查看器测试](../tests/live3d.test.ts)：失败后端锁定与最终统计刷新。
+- [光栅测试](../tests/dense.test.ts)：精确的来源颜色、不修改状态、裁剪与回退规则。
+- [浏览器测试](../e2e/app.spec.ts)：Chromium 与 Firefox 中的最高粒子数原生渲染。
+- [性能方法](performance.md)与[按节拍采样的原始数据](../benchmarks/red-team-ui.json)。
 
-## Follow-through after the second pass
+按节拍采样的最高粒子数用例从约 10.9 提升到 60 次/s 的重绘机会。这只是一次短时间的本地渲染测试。它不能认证最高分辨率下的求解器吞吐量，也不能认证真实智能手机上的表现。
 
-| Follow-up                      | Result                                                                                                                                                                                                             |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Investigate represented volume | Added a 14-second, three-resolution still/pour audit and measuring-grid phase probe. All cases still fail the original gate; see [validation](validation.md). Physics and thresholds remain unchanged.             |
-| Measure the chosen real phone  | Requires an actual device and owner selection, Q4. Desktop CPU slowdown is explicitly separate evidence.                                                                                                           |
-| Test with a screen-reader user | Requires the named browser/assistive setup and a person, Q8. Automated keyboard tests remain available.                                                                                                            |
-| Trace critical assertions      | Added nine named test/assertion contracts, checked by the pipeline, including a negative stale-reference check. See [contracts](requirement-assertions.json). This is targeted, not exhaustive assertion coverage. |
-| Longer rendering samples       | Added 600 measured frames × three repetitions per case, both maximum-count pot layouts, active pouring and CPU slowdown. See [performance](performance.md).                                                        |
+## 第二轮的后续跟进
 
-Owner-dependent questions are in [questions.md](../questions.md).
-Routine implementation decisions were made directly; no additional approval was introduced.
+| 后续项                   | 结果                                                                                                                                                           |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 调查表征体积             | 新增了一次 14 秒、三种分辨率的静止/倾倒审计，以及测量网格的相位探针。所有用例仍未通过原始门限；见[验证](validation.md)。物理与阈值保持不变。                   |
+| 测量选定的真实手机       | 需要实际设备与所有者选定，见 Q4。桌面 CPU 降频属于明确分开的证据。                                                                                             |
+| 与屏幕阅读器用户一起测试 | 需要指定的浏览器/辅助技术组合与一名真人，见 Q8。自动化键盘测试仍然可用。                                                                                       |
+| 追踪关键断言             | 新增了九个具名的测试/断言约定，由流水线检查，其中包括一项负向的陈旧引用检查。见[约定](requirement-assertions.json)。这属于有针对性的覆盖，未做到穷尽所有断言。 |
+| 更长的渲染采样           | 每个用例新增 600 帧实测 × 三次重复，覆盖两种最高粒子数壶型布局、正在倾倒与 CPU 降频。见[性能](performance.md)。                                                |
+
+依赖所有者决定的问题见 [questions.md](../questions.md)。常规实现决策直接作出，未引入额外的审批环节。

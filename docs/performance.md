@@ -1,147 +1,100 @@
-# Performance evidence
+# 性能证据
 
-## Extended repeatability check
+> 中文译本（2026 年 12 月）：由 PourLab 中文版维护者译自上游英文原文；代码标识符、命令与文献标题保留英文。如与上游英文版有出入，以上游为准。
 
-The current helper defaults to **60 warmup frames, 600 measured frames, three repetitions**.
-Each case spans about ten seconds on this desktop, longer when redraws miss display opportunities.
-[Raw samples and environment](../benchmarks/extended-ui.json) retain every interval and submission time.
+## 扩展重复性检查
 
-| Case                                    | Parcels | Redraw opportunities/s across repetitions | Worst repetition p95 interval |
-| --------------------------------------- | ------: | ----------------------------------------: | ----------------------------: |
-| Default spout pot, paused               |   5,259 |                                 60.0–60.0 |                       16.8 ms |
-| Maximum spout pot, paused               | 180,035 |                                 60.0–60.0 |                       16.8 ms |
-| Maximum glass pot, paused               | 115,851 |                                 60.0–60.0 |                       16.7 ms |
-| Default spout pour with worker traffic  |   5,259 |                                 58.1–60.0 |                       16.8 ms |
-| Phone viewport, 4× CPU slowdown, paused |   5,259 |                                 54.6–56.6 |                       33.3 ms |
+当前辅助脚本默认采用 **60 帧预热、600 帧测量、三次重复**。在此台式机上每个用例约持续十秒，当重绘错过显示机会时会更长。[原始样本与环境](../benchmarks/extended-ui.json) 保留了每个间隔与提交时间。
 
-This longer sample exposes occasional missed frames under CPU throttling that the old half-second
-sample missed. The pouring case starts after 50 mL discharge and can finish during the sample;
-the raw data records simulated time advanced. Maximum-count cases test two seeded parcel distributions,
-not maximum-resolution solver throughput. These observations still do not establish sustained phone
-thermals, battery use, GPU completion, or performance on other hardware.
+| 用例                               | 流体微团数 | 各次重复的重绘机会/秒 | 最差重复的 p95 间隔 |
+| ---------------------------------- | ---------: | --------------------: | ------------------: |
+| 默认壶嘴茶壶，暂停                 |      5,259 |             60.0–60.0 |             16.8 ms |
+| 最大壶嘴茶壶，暂停                 |    180,035 |             60.0–60.0 |             16.8 ms |
+| 最大玻璃茶壶，暂停                 |    115,851 |             60.0–60.0 |             16.7 ms |
+| 默认壶嘴倾倒，伴随 worker 通信流量 |      5,259 |             58.1–60.0 |             16.8 ms |
+| 手机视口，4× CPU 降速，暂停        |      5,259 |             54.6–56.6 |             33.3 ms |
 
-## Follow-up: paced redraws exposed a hidden bottleneck
+这段更长的采样暴露出 CPU 降速下偶发的丢帧，而旧的半秒采样未能捕捉到这些丢帧。倾倒用例在出流 50 mL 之后开始，可能在采样期间结束；原始数据记录了已推进的模拟时间。最大微团数用例检验的是两种带种子的微团分布，并不检验最大分辨率下求解器的吞吐能力。这些观察仍不足以说明手机长时间运行时的散热表现、电池消耗、GPU 完成情况，或其他硬件上的性能。
 
-The original synchronous test did not measure frame cadence.
-A paced test of v0.13.4 found about **10.9 redraw opportunities/s** at 180,035 parcels despite 11.6 ms CPU submission.
-The browser still had expensive raster work after submission.
+## 后续：限速重绘暴露了一个隐藏瓶颈
 
-The new opaque origin renderer visits every parcel and writes a reusable pixel buffer.
-It composites that image over the vessel. It does not change positions, statuses, labels or solver resolution.
-Squares snap to canvas pixels, so their edge appearance can differ from the antialiased path renderer.
-Glow, transparency, shape markers and unsupported browsers retain the ordinary renderer.
+最初的同步测试没有测量帧节奏。针对 v0.13.4 的限速测试发现，在 180,035 个流体微团下只有约 **10.9 次重绘机会/秒**，尽管 CPU 提交仅耗 11.6 ms。浏览器在提交之后仍有代价高昂的光栅化工作。
 
-| Paced case                                    | Before redraw opportunities/s | After redraw opportunities/s | Before / after p95 frame interval |
-| --------------------------------------------- | ----------------------------: | ---------------------------: | --------------------------------: |
-| Desktop default, paused                       |                          60.0 |                         60.0 |                    16.7 / 16.8 ms |
-| Desktop maximum, paused                       |                          10.9 |                         60.0 |                   100.1 / 16.8 ms |
-| Desktop default, actively pouring             |                          60.0 |                         60.0 |                    16.7 / 16.8 ms |
-| Phone-sized viewport, 4× CPU slowdown, paused |                          60.0 |                         60.0 |                    16.7 / 16.7 ms |
+新的不透明起点渲染器遍历每个流体微团，写入一个可复用的像素缓冲区。它把该图像合成到容器之上。它不改变位置、状态、标签或求解器分辨率。方块对齐到画布像素，因此其边缘外观可能与抗锯齿的路径渲染器不同。发光、透明度、形状标记以及不受支持的浏览器仍使用普通渲染器。
 
-These are brief, sequential local samples: five warmup frames followed by thirty paced redraws.
-They measure requestAnimationFrame cadence, including scheduling and event-loop work.
-They do not prove GPU completion, sustained physical simulation at maximum resolution, or real-phone performance.
-Raw samples and environment details: [red-team-ui.json](../benchmarks/red-team-ui.json).
+| 限速用例                        | 重绘机会/秒（之前） | 重绘机会/秒（之后） | p95 帧间隔（之前 / 之后） |
+| ------------------------------- | ------------------: | ------------------: | ------------------------: |
+| 桌面默认，暂停                  |                60.0 |                60.0 |            16.7 / 16.8 ms |
+| 桌面最大，暂停                  |                10.9 |                60.0 |           100.1 / 16.8 ms |
+| 桌面默认，正在倾倒              |                60.0 |                60.0 |            16.7 / 16.8 ms |
+| 手机尺寸视口，4× CPU 降速，暂停 |                60.0 |                60.0 |            16.7 / 16.7 ms |
 
-`npx tsx scripts/measure-ui.ts 30 1` reproduces the shorter sample count and now records both submission cost and paced intervals, plus an active-pour case.
-The ten synchronous samples below remain historical evidence from the first review.
-Use the helper from tag v0.13.4 to reproduce that earlier protocol.
+这些是简短的顺序本地采样：五帧预热，随后三十次限速重绘。它们测量 requestAnimationFrame 的节奏，包含调度与事件循环的工作。它们不能证明 GPU 完成、最大分辨率下的持续物理模拟，或真实手机上的性能。原始样本与环境细节：[red-team-ui.json](../benchmarks/red-team-ui.json)。
 
-## What the measurements mean
+`npx tsx scripts/measure-ui.ts 30 1` 可复现较短的采样数，现在同时记录提交开销与限速间隔，并额外包含一个正在倾倒的用例。下面的十个同步采样仍是首次评审留下的历史证据。要复现更早的协议，请使用 tag v0.13.4 中的辅助脚本。
 
-Measure rendering and solver time separately.
-A fast renderer does not establish real-time simulation or physical accuracy.
-The maximum tested 2D configuration has **180,035 parcels**: 128 cells across the body and 16 parcels per cell.
+## 这些测量的含义
 
-Machine: Intel Core i9-12900H, Linux, Node 24.20.0, headless Chromium 158.
-The phone case uses a 390-pixel viewport and Chromium's 4× CPU slowdown.
-It does not emulate a phone GPU, battery, thermal throttling or memory limit.
+渲染时间与求解器时间要分开测量。渲染器快，并不能证明实时模拟或物理准确性。测试过的最大 2D 配置有 **180,035 个流体微团**：壶身横向 128 个单元，每单元 16 个微团。
 
-## Rendering changes
+机器：Intel Core i9-12900H，Linux，Node 24.20.0，无头 Chromium 158。手机用例使用 390 像素视口与 Chromium 的 4× CPU 降速。它不模拟手机 GPU、电池、热节流或内存上限。
 
-The original renderer changed canvas colour for every parcel.
-It also redrew the initial-position map after every position update.
+## 渲染改动
 
-The new renderer skips redundant colour changes.
-Consecutive opaque rectangles share a path. Transparent colours and glow retain individual compositing.
-The initial-position map updates only when the experiment, statuses or theme change.
-All parcels remain in the solver and metrics. Rendering does not discard parcels or alter origin labels.
+最初的渲染器会为每个流体微团切换画布颜色。它还会在每次位置更新之后重绘初始位置图。
 
-| Paused render-call cost                                | Before median | After median |       Change |
-| ------------------------------------------------------ | ------------: | -----------: | -----------: |
-| Desktop, default 5,259 parcels                         |        2.8 ms |       0.6 ms |  4.7× faster |
-| Desktop, maximum 180,035 parcels                       |      147.4 ms |      11.2 ms | 13.2× faster |
-| Phone-sized viewport, default parcels, 4× CPU slowdown |       10.6 ms |       2.0 ms |  5.3× faster |
+新渲染器跳过冗余的颜色切换。连续的不透明矩形共用一条路径。透明颜色与发光仍逐个合成。初始位置图只在实验、状态或主题变化时更新。所有流体微团仍保留在求解器与指标中。渲染不会丢弃微团，也不会改变起点标签。
 
-These are ten synchronous render-call samples in a paused, initially seeded scene.
-They measure CPU submission cost. They do not include asynchronous raster completion or certify an animation frame rate.
-They do not measure a pouring maximum-resolution solver. Rendering every frame while pouring can invalidate the map more often.
-Timings vary with background activity, browser warmup and hardware.
+| 暂停时渲染调用开销                    | 之前中位数 | 之后中位数 |     变化 |
+| ------------------------------------- | ---------: | ---------: | -------: |
+| 桌面，默认 5,259 个流体微团           |     2.8 ms |     0.6 ms |  快 4.7× |
+| 桌面，最大 180,035 个流体微团         |   147.4 ms |    11.2 ms | 快 13.2× |
+| 手机尺寸视口，默认微团数，4× CPU 降速 |    10.6 ms |     2.0 ms |  快 5.3× |
 
-Run the current paced measurement:
+这些是在暂停、初始播种场景下的十次同步渲染调用采样。它们测量 CPU 提交开销，不包含异步光栅化完成，也不能证明某一动画帧率。它们没有测量正在倾倒的最大分辨率求解器。倾倒时逐帧渲染可能更频繁地使该图失效。耗时随后台活动、浏览器预热与硬件而变化。
+
+运行当前的限速测量：
 
 ```bash
 npm run build
 npx tsx scripts/measure-ui.ts
 ```
 
-Before and after raw observations are stored in [review-performance.json](../benchmarks/review-performance.json).
-The default running-browser measurement remains separate:
+改动前后的原始观察存放在 [review-performance.json](../benchmarks/review-performance.json)。默认的运行中浏览器测量仍单独进行：
 
 ```bash
 npx tsx scripts/measure-browser.ts
 ```
 
-## Exact collision acceleration
+## 精确碰撞加速
 
-The wall-distance query previously scanned every segment near a wall.
-The new lookup stores possible nearest segments for each static geometry cell.
-It evaluates exact distances only for those candidates, in their original order.
+壁面距离查询以往会扫描壁面附近的每个线段。新的查找表为每个静态几何单元存储可能成为最近邻的线段。它只对这些候选线段按其原有顺序计算精确距离。
 
-The candidate bound uses the distance function's Lipschitz property.
-A segment farther than the nearest centre distance plus twice the cell radius cannot become nearest inside that cell.
-Queries outside the table still scan all segments.
+候选边界利用距离函数的 Lipschitz 性质。若某线段到单元中心的距离超过「最近线段到单元中心的距离」加两倍单元半径，它就不可能在该单元内成为最近线段。表外的查询仍会扫描全部线段。
 
-The [geometry test](../tests/vessel.test.ts) compares accelerated and full scans across all six vessel types.
-It checks both distances and gradients at 12,000 deterministic sample locations.
+[几何测试](../tests/vessel.test.ts) 在全部六种容器类型上比较加速扫描与完整扫描。它在 12,000 个确定性采样位置上同时检查距离与梯度。
 
-Three full 14-second gentle pours were run in each checkout, after a warmup.
-Median solver time fell from **9.064 s to 8.875 s**, about **2.1% less time**.
-The lookup increases initialization cost: median **8.0 ms to 11.0 ms** in this run.
-This trades a small one-time cost and packed lookup memory for repeated query savings.
-The first array-per-cell prototype was rejected for higher memory use.
-The packed version uses 32-bit offsets and segment indices.
-Observed process peak resident memory was about 105 MiB in the separate baseline run and 110–116 MiB in the three optimized runs.
-These process figures include Node, the loader, warmup and garbage collection; they are not browser memory limits.
-The small solver-time difference should be treated as a local observation, not a guaranteed speedup.
+每个检出在预热之后各运行三次完整的 14 秒轻缓倾倒。求解器中位耗时从 **9.064 s 降至 8.875 s**，约减少 **2.1% 的时间**。查找表提高了初始化开销：本次运行中位数从 **8.0 ms 升至 11.0 ms**。这是用少量一次性开销与紧凑的查找表内存，换取重复查询上的节省。最初的「每单元一个数组」原型因内存占用更高而被否决。紧凑版本使用 32 位偏移与线段索引。在单独的基线运行中，观测到的进程峰值常驻内存约为 105 MiB；三次优化后的运行中为 110–116 MiB。这些进程数据包含 Node、加载器、预热与垃圾回收；它们不代表浏览器的内存上限。求解器时间的微小差异应视为一次本地观察，不能当作有保证的加速。
 
-Every run completed 3,157 steps with 5,259 parcels.
-The before and after state hashes are identical:
+每次运行都完成了 3,157 步，涉及 5,259 个流体微团。改动前后的状态哈希完全一致：
 
 ```text
 3f3a9d3ab48c192a165f52a7f41adc9c1d79f4b009cac82fb8a3aac1402dadc9
 ```
 
-The hash covers positions, velocities, temperatures, statuses, origins, exit times, grid velocities, pressure and selected ledger history.
-Wall-clock diagnostics are excluded. No change to calibration or solver tolerances was needed.
+该哈希涵盖位置、速度、温度、状态、起点、离开时间、网格速度、压力以及选定的台账历史。墙钟诊断被排除在外。标定与求解器容差都无需改动。
 
-Reproduce the comparison using a clean checkout of the original commit:
+使用原始提交的干净检出复现该对比：
 
 ```bash
 npx tsx benchmarks/review-profile.ts /path/to/original-checkout 3
 npx tsx benchmarks/review-profile.ts . 3
 ```
 
-The original checkout is `839ccf2`. Use the same installed dependency versions in both checkouts.
-Run the measurements without concurrent validation suites.
-The helper also records process resident and peak resident memory. These include Node and the TypeScript loader.
+原始检出为 `839ccf2`。两个检出应使用相同的已安装依赖版本。运行测量时不要同时跑验证套件。该辅助脚本还会记录进程常驻内存与峰值常驻内存。这些数据包含 Node 与 TypeScript 加载器。
 
-## Remaining bottlenecks and limits
+## 仍然存在的瓶颈与限制
 
-Pressure projection and density correction remain major solver costs.
-The current numerical method is preserved; pressure tolerances were not loosened to obtain speed.
-Maximum-resolution simulation still runs slower than the default.
+压力投影与密度修正是求解器的主要开销。当前数值方法保持不变；没有为获得速度而放宽压力容差。最大分辨率的模拟仍比默认配置慢。
 
-Actual phone speed remains unmeasured. Start at 44 cells and four parcels per cell.
-Use the lab look for the cheapest drawing path.
-See [questions](../questions.md) for the requested reference phone.
+真实手机上的速度仍未测量。可从 44 个单元、每单元四个流体微团开始。使用 lab 外观可获得开销最低的绘制路径。所需参考手机见 [questions](../questions.md)。

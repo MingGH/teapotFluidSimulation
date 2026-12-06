@@ -1,129 +1,118 @@
-# PourLab implementation plan
+# PourLab 实现计划
 
-Source of truth: [`vision.md`](vision.md). This plan maps the vision to verifiable work and records
-status. `[x]` done and verified (test, benchmark or e2e named), `[ ]` open.
+> 中文译本（2026 年 12 月）：由 PourLab 中文版维护者译自上游英文原文；代码标识符、命令与文献标题保留英文。如与上游英文版有出入，以上游为准。
 
-Current evidence: [requirements matrix](requirements.md).
-Owner-dependent inputs: [questions](../questions.md).
-The represented-volume drift gate remains unmet; see [validation](validation.md).
-A completed implementation phase does not establish physical validation.
+事实来源：[`vision.md`](vision.md)。本计划把愿景映射为可验证的工作并记录状态。`[x]` 表示已完成并经验证（注明测试、基准或 e2e），`[ ]` 表示未完成。
 
-## Decisions
+当前证据：[需求矩阵](requirements.md)。依赖所有者的输入：[questions](../questions.md)。体积漂移门槛仍未满足；见 [验证](validation.md)。实现阶段完成并不等于物理验证成立。
 
-- **Stack:** TypeScript, Vite, dedicated module Web Worker, Canvas 2D, no UI framework (vision §6, §18.5).
-- **Solver:** own 2D PIC/FLIP on a staggered MAC grid (Bridson & Müller-Fischer); MAC-APIC as a
-  switchable scheme (§18.3). No third-party simulation code.
-- **Pressure:** matrix-free PCG with MIC(0), residual-controlled, failures counted, gauge fixing (§18.6).
-- **Geometry:** analytic capsule-polyline SDF in pot coordinates (tabulated far field, exact near walls);
-  the pot moves through a fixed world grid with gravity fixed downward (§7).
-- **Walls:** free-slip, voxelised on the pressure grid (documented limitation).
-- **Stabiliser:** position-only density correction, two-sided in interior cells, logged.
-- **Discharge:** oriented section through the lip tip, segment-crossing test, counted once.
-- **Controller:** eased tilt-in, slow hold tilt, C¹ return started from measured discharge plus calibrated
-  anticipation (`scripts/calibrate-anticipation.ts`); manual tilt with recorded inputs.
-- **Determinism:** whole stable substeps only; results independent of how time is chunked.
-- **Worker:** steps continuously in time-budgeted chunks; rendering pulls the latest state (§6).
-- **Licence:** GPL-3.0-or-later. **Docker:** dropped by the owner. **Delivery:** Actions → GitHub Pages.
-- **TypeScript stays on 6.0.x** until typescript-eslint supports TypeScript 7.
+## 决策
 
-## Status by phase
+- **技术栈：** TypeScript、Vite、专用 module Web Worker、Canvas 2D，不使用 UI 框架（愿景 §6、§18.5）。
+- **求解器：** 在交错 MAC 网格上自行实现 2D PIC/FLIP（Bridson & Müller-Fischer）；MAC-APIC 作为可切换格式（§18.3）。不使用第三方模拟代码。
+- **压力：** 无矩阵 PCG，配 MIC(0)，按残差控制，失败计数，并做规范固定（§18.6）。
+- **几何：** 在壶坐标系中解析计算胶囊折线 SDF（远场查表，近壁精确）；壶在固定的世界网格中运动，重力方向固定向下（§7）。
+- **壁面：** 自由滑移，在压力网格上体素化（已记录的局限）。
+- **稳定化：** 仅作用于位置的密度修正，内部单元双向修正，并记录日志。
+- **出流：** 通过壶沿尖端的定向截面，线段穿越测试，只计一次。
+- **控制器：** 缓入起倾、缓慢保持倾斜、由实测出流加标定预判触发的 C¹ 回正（`scripts/calibrate-anticipation.ts`）；手动倾斜会记录输入。
+- **确定性：** 只运行完整的稳定子步；结果与时间如何切块无关。
+- **Worker：** 以时间预算分块连续推进；渲染拉取最新状态（§6）。
+- **许可证：** GPL-3.0-or-later。**Docker：** 所有者已放弃。**交付：** Actions → GitHub Pages。
+- **TypeScript 保持在 6.0.x**，直到 typescript-eslint 支持 TypeScript 7。
 
-### A — smallest trustworthy solver (§13 A)
+## 各阶段状态
 
-- [x] SI configuration, deterministic seeding, open-tank case — `tests/solver.test.ts`
-- [x] Pressure residual, divergence, occupancy and ledger diagnostics — diagnostics panel, `tests/pressure.test.ts`
-- [x] Hydrostatic rest and advection tests — `tests/solver.test.ts`
+### A — 最小可信求解器（§13 A）
 
-### B — physically meaningful pouring (§13 B)
+- [x] SI 配置、确定性播种、开口水箱用例 — `tests/solver.test.ts`
+- [x] 压力残差、散度、占用与台账诊断 — 诊断面板、`tests/pressure.test.ts`
+- [x] 静水静止与平流测试 — `tests/solver.test.ts`
 
-- [x] Moving walls with wall-velocity fluxes, smooth tilt — tunnelling test
-- [x] Rim pitcher, low-inlet spout teapot, German glass teapot, user-drawn pots — `tests/vessel.test.ts`
-- [x] Outflow counted once, spill/loss ledger, return-to-upright controller — solver tests, ≤ 1 % of target
-- [x] 1.5 L / 400 mL scenario end to end — e2e
+### B — 有物理意义的倾倒（§13 B）
 
-### C — answer the question (§13 C, §8, §18.2)
+- [x] 带壁面速度通量的移动壁面、平滑倾斜 — 穿透测试
+- [x] 带壶沿的敞口壶、低入口壶嘴茶壶、德国玻璃茶壶、用户绘制的壶 — `tests/vessel.test.ts`
+- [x] 出流只计一次、溢出/损失台账、回正控制器 — 求解器测试，≤ 目标的 1 %
+- [x] 1.5 L / 400 mL 场景端到端 — e2e
 
-- [x] Immutable origin bands, pathlines (relative to the pot), origin highlight, poured-parcel initial map
-- [x] Cumulative and 50 mL composition, B ratios, region matrix, multi-scale S, survivor cohort — `tests/metrics.test.ts`
-- [x] Presets from §10 incl. no-pour control, tilt-only, fast/slow, pitcher, repeated, thermal
-- [x] JSON/CSV/PNG export with limitations, provenance and manual input history — e2e
-- [x] Explanations of advection, stirring, diffusion and model limits; tooltips on every control
+### C — 回答该问题（§13 C、§8、§18.2）
 
-### D — verify, polish, publish (§13 D, §11, §12)
+- [x] 不可变的起点层带、迹线（相对壶）、起点高亮、已倒出微团的初始位置图
+- [x] 累计与 50 mL 组成、B 比值、区域矩阵、多尺度 S、幸存者队列 — `tests/metrics.test.ts`
+- [x] 来自 §10 的预设，含不倾倒对照、仅倾斜、快/慢、敞口壶、重复、热学
+- [x] 带局限说明、来源与手动输入历史的 JSON/CSV/PNG 导出 — e2e
+- [x] 对平流、搅拌、扩散与模型局限的说明；每个控件都有工具提示
 
-- [x] `localPipeline.sh` (format, lint, typecheck, coverage ≥ 95 %, build, e2e) mirrored by Actions
-- [x] GitHub Pages deployment — <https://marcelpetrick.github.io/teapotFluidSimulation/>
-- [x] Playwright e2e in Chromium and Firefox under the Pages sub-path
-- [x] Refinement, APIC comparison, dissipation sweep, performance — `docs/validation.md`
-- [x] README, physics, architecture (C4), validation, sources, third-party notices, showcase GIFs
-- [x] `/reviewBranch` findings fixed (two rounds); dependencies checked (`/updateDependencies`)
-- [x] `/githubAbout` applied; public releases v0.5.5 and v0.6.2
-- [x] End-to-end runs of the nine most common configurations in Chromium and Firefox, checked physically
+### D — 验证、打磨、发布（§13 D、§11、§12）
 
-- [x] Faster solver evaluated: multigrid PCG implemented and measured, not faster than MIC(0) at these sizes (kept optional) — `benchmarks/mg.ts`
+- [x] `localPipeline.sh`（格式、lint、类型检查、覆盖率 ≥ 95 %、构建、e2e）由 Actions 执行同一套流程
+- [x] GitHub Pages 部署 — <https://marcelpetrick.github.io/teapotFluidSimulation/>
+- [x] 在 Pages 子路径下用 Chromium 与 Firefox 运行 Playwright e2e
+- [x] 细化、APIC 对比、耗散扫描、性能 — `docs/validation.md`
+- [x] README、物理、架构（C4）、验证、文献来源、第三方声明、展示 GIF
+- [x] 修复 `/reviewBranch` 发现的问题（两轮）；检查依赖（`/updateDependencies`）
+- [x] 应用 `/githubAbout`；公开发布 v0.5.5 与 v0.6.2
+- [x] 在 Chromium 与 Firefox 中端到端运行九种最常见的配置，并做物理检查
 
-### Review and performance pass
+- [x] 评估更快的求解器：实现了多重网格 PCG 并测量，在这些规模下不比 MIC(0) 更快（保留为可选项）— `benchmarks/mg.ts`
 
-- [x] Correct viewer lifetimes, startup races, timeline scalar data and overlapping exports — regression tests.
-- [x] Improve the wall appearance, shape editor, touch targets and phone-width layout.
-- [x] Profile default and maximum parcel rendering; preserve exact reference-pour state during collision acceleration.
-- [x] Trace 151 vision requirements and check matrix structure in the pipeline.
-- [x] Correct unsupported validation and runtime-dependency claims; provide short operating instructions.
-- [ ] Physical validation and real-phone performance — owner inputs remain in `questions.md`.
+### 评审与性能专项
 
-### Product extras (owner requests)
+- [x] 修正查看器生命周期、启动竞态、时间线标量数据与重叠导出 — 回归测试。
+- [x] 改进壁面外观、形状编辑器、触控目标与手机宽度布局。
+- [x] 剖析默认与最大微团数的渲染；在碰撞加速期间精确保持参考倾倒状态。
+- [x] 追踪 151 条愿景需求，并在流水线中检查矩阵结构。
+- [x] 修正缺乏依据的验证声明与运行时依赖声明；提供简短操作说明。
+- [ ] 物理验证与真实手机性能 — 所有者输入仍待提供，见 `questions.md`。
 
-- [x] Pot shape editor, manual tilt, particles per cell, finer resolution, tooltips on every control
-- [x] German glass teapot model
-- [x] Switchable cyber neon look (validated neon palette), light/dark/auto mode buttons
-- [x] Generated space soundscape and pour sound (Web Audio, off by default)
-- [x] Showcase GIFs in `media/` (lab and cyber looks), named with the rendered version
-- [ ] Measure performance on a real phone
+### 产品附加项（所有者要求）
 
-### E — thermal and higher fidelity (§13 E, Versions 2–3)
+- [x] 壶形编辑器、手动倾斜、每单元粒子数、更细分辨率、每个控件的工具提示
+- [x] 德国玻璃茶壶模型
+- [x] 可切换的 cyber 霓虹外观（已校验霓虹配色）、浅色/深色/自动模式按钮
+- [x] 生成式空间环境音与倒水声（Web Audio，默认关闭）
+- [x] `media/` 中的展示 GIF（lab 与 cyber 外观），按渲染时的版本命名
+- [ ] 在真实手机上测量性能
 
-- [x] Passive and Boussinesq-coupled temperature, diffusion, wall/surface cooling
-- [x] Thermal verification: analytic diffusion decay, buoyancy direction, heat inventory
-- [x] Standard natural-convection benchmark: differentially heated cavity vs de Vahl Davis — `benchmarks/cavity.ts`, `tests/cavity.test.ts`
-- [x] 3D reference solver (offline, cylindrical teapot with a round spout): 2D layer shares confirmed within ~3 points — `src/sim3d/`, `benchmarks/run3d.ts`
-- [ ] Physical experiments — need the owner (§14)
+### E — 热学与更高保真度（§13 E、版本 2–3）
 
-### F — real-time 3D in the browser (WebGPU)
+- [x] 被动与 Boussinesq 耦合的温度、扩散、壁面/表面冷却
+- [x] 热学验证：解析扩散衰减、浮力方向、热量清单
+- [x] 标准自然对流基准：差分加热方腔与 de Vahl Davis 结果对比 — `benchmarks/cavity.ts`、`tests/cavity.test.ts`
+- [x] 3D 参考求解器（离线，带圆壶嘴的圆柱形茶壶）：确认 2D 层占比在约 3 个百分点以内 — `src/sim3d/`、`benchmarks/run3d.ts`
+- [ ] 物理实验 — 需要所有者（§14）
 
-Goal (owner request): run the 3D teapot pour **live and interactively in the browser in real time** on the
-owner's laptop: an Intel Iris Xe and an NVIDIA RTX A2000 Laptop GPU (8 GB), with 20 CPU threads.
+### F — 浏览器中的实时 3D（WebGPU）
 
-The CPU 3D solver is about 60× slower than real time at 5 mm cells, so the page first only played a
-recording (see README, "Does it hold in 3D?"). The GPU port keeps the same method family, so results stay
-comparable with `src/sim3d/` and the recording. Done: the live mode runs at real time on that laptop.
+目标（所有者要求）：在所有者笔记本上**在浏览器中实时、交互地**运行 3D 茶壶倾倒：Intel Iris Xe 与 NVIDIA RTX A2000 Laptop GPU（8 GB），20 个 CPU 线程。
 
-- [x] Port the 3D PIC/FLIP step to WebGPU compute shaders (WGSL) — `src/gpu3d/`:
-  - particle-to-grid transfer with atomic or sort-based scatter;
-  - grid-to-particle transfer, advection, SDF wall handling with moving-wall fluxes;
-  - density correction.
-- [x] Use a GPU-parallel pressure solver, because MIC(0) is sequential (Chebyshev-preconditioned CG in one
-      workgroup, same residual tolerance as the CPU solver):
-  - candidates are multigrid-preconditioned CG (MGPCG) or Jacobi/red-black Gauss–Seidel PCG;
-  - acceptance requires the same divergence tolerance as the CPU solver.
-- [x] Verify against the CPU 3D solver for the 5 mm gentle pour — `scripts/verify-gpu.ts`,
-      `benchmarks/gpu3d.json`, `e2e/gpuSolver.spec.ts` (−0.05 % volume, shares within 0.53 points):
-  - poured volume within 1 %;
-  - layer shares within 2 points;
-  - no lost parcels;
-  - add a headless test path (Node WebGPU, or a Playwright run with WebGPU enabled) to CI where feasible.
-- [x] Add a live 3D mode in the existing three.js viewer — `src/view3d/live.ts`, `e2e/gpuSolver.spec.ts`:
-  - start, pause and reset; tilt and preset controls;
-  - ~~parcels rendered straight from the GPU buffer, with no CPU readback per frame~~ — changed: on a
-    hybrid-GPU laptop Chromium cannot present a WebGPU canvas from the discrete GPU (device lost on
-    the shared-image import), so the parcel positions are read back once per frame (about 1 MB) and
-    drawn with WebGL. Measured: no loss of speed (the live pour holds 1.00× real time).
-- [x] Performance target on the owner's laptop: at least 1× real time at 5 mm cells (about 90 k parcels, full
-      pot), measured and recorded in `docs/validation.md` — 1.81× on the RTX A2000 (solver only), the
-      live page holds 1.00× (capped at the chosen speed).
-- [x] Fallback: if the browser has no WebGPU, keep playing the recording and tell the user why (the live
-      button is disabled with the reason; a failed start says why) — `tests/app.test.ts`.
+在 5 mm 单元下，CPU 3D 求解器比实时慢约 60×，因此页面最初只回放录像（见 README 的「Does it hold in 3D?」一节）。GPU 移植保持同一方法族，因此结果可与 `src/sim3d/` 及录像比较。已完成：在该笔记本上实时模式可达到实时速度。
 
-## Owner tasks (vision §14)
+- [x] 将 3D PIC/FLIP 步移植到 WebGPU 计算着色器（WGSL）— `src/gpu3d/`：
+  - 粒子到网格的传输，使用原子操作或基于排序的散射；
+  - 网格到粒子的传输、平流、带移动壁面通量的 SDF 壁面处理；
+  - 密度修正。
+- [x] 使用 GPU 并行的压力求解器，因为 MIC(0) 是串行的（在单个工作组内使用 Chebyshev 预条件 CG，残差容差与 CPU 求解器相同）：
+  - 候选方案是多重网格预条件 CG（MGPCG）或 Jacobi/红黑 Gauss–Seidel PCG；
+  - 验收要求散度容差与 CPU 求解器相同。
+- [x] 针对 5 mm 轻缓倾倒与 CPU 3D 求解器比对验证 — `scripts/verify-gpu.ts`、
+      `benchmarks/gpu3d.json`、`e2e/gpuSolver.spec.ts`（体积 −0.05 %，层占比偏差在 0.53 个百分点以内）：
+  - 倒出体积偏差在 1 % 以内；
+  - 层占比偏差在 2 个百分点以内；
+  - 无丢失的流体微团；
+  - 在可行时向 CI 加入无头测试路径（Node WebGPU，或启用 WebGPU 的 Playwright 运行）。
+- [x] 在现有 three.js 查看器中加入实时 3D 模式 — `src/view3d/live.ts`、`e2e/gpuSolver.spec.ts`：
+  - 开始、暂停与重置；倾斜与预设控件；
+  - ~~流体微团直接从 GPU 缓冲区渲染，每帧不做 CPU 回读~~ — 已变更：在混合显卡笔记本上，
+    Chromium 无法从独立 GPU 呈现 WebGPU 画布（共享图像导入时设备丢失），因此每帧回读一次
+    微团位置（约 1 MB），再用 WebGL 绘制。实测：速度没有损失（实时倾倒保持在 1.00× 实时）。
+- [x] 所有者笔记本上的性能目标：在 5 mm 单元（约 90 k 个流体微团，满壶）下至少 1× 实时，
+      已测量并记录在 `docs/validation.md` — RTX A2000 上为 1.81×（仅求解器），
+      实时页面保持在 1.00×（受所选速度上限限制）。
+- [x] 回退：若浏览器不支持 WebGPU，继续回放录像并向用户说明原因（实时按钮被禁用并给出原因；
+      启动失败也会说明原因）— `tests/app.test.ts`。
 
-Real pot dimensions, lid/vent/tea-bag details, filmed pours with collected mass, a reference laptop for
-performance sign-off. Until then the generic labelled geometries are used, as the vision prescribes.
+## 所有者任务（愿景 §14）
+
+真实的壶尺寸、壶盖/排气孔/茶包细节、带收集质量的实拍倾倒视频、用于性能签核的参考笔记本。在此之前使用带标签的通用几何体，与愿景的规定一致。

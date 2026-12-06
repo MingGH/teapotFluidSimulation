@@ -1,129 +1,78 @@
-# Physics model and numerical method
+# 物理模型与数值方法
 
-This documents what PourLab actually computes, with the approximations stated. It implements
-[`vision.md`](vision.md) §7–§8. Code references are to `src/sim/`.
+> 中文译本（2026 年 12 月）：由 PourLab 中文版维护者译自上游英文原文；代码标识符、命令与文献标题保留英文。如与上游英文版有出入，以上游为准。
 
-## Equations and units
+本文记录 PourLab 实际计算的内容，并说明其中的近似。它实现[`vision.md`](vision.md) §7–§8。代码引用指向 `src/sim/`。
 
-Internally SI (m, s, kg, Pa, K); the UI shows mL and °C. The liquid obeys the incompressible
-Navier–Stokes equations with a free surface at atmospheric pressure (p = 0):
+## 方程与单位
+
+内部使用 SI 单位（m、s、kg、Pa、K）；界面显示 mL 与 °C。液体服从不可压缩Navier–Stokes 方程，自由液面处为大气压（p = 0）：
 
 ```text
 div(u) = 0
 du/dt + (u · grad)u = -(1/rho) grad(p) + nu laplacian(u) + g      (+ Boussinesq term in thermal mode)
 ```
 
-Pressure convention: `p` is the deviation from atmospheric; gravity acts on every liquid face once.
-In coupled thermal mode the vertical acceleration is `-g + g beta (T - Tref)` (Boussinesq: density
-`rho0 (1 - beta (T - Tref))` appears only in the buoyancy term, so gravity is not double-counted).
-`Tref` is the initial mean temperature.
+压力约定：`p` 是相对大气压的偏差；重力对每个液体面作用一次。在耦合热学模式下，垂直加速度为 `-g + g beta (T - Tref)`（Boussinesq：密度`rho0 (1 - beta (T - Tref))` 只出现在浮力项中，因此重力不会被重复计入）。`Tref` 是初始平均温度。
 
-## Water properties (70 °C, 0.1 MPa)
+## 水的物性（70 °C，0.1 MPa）
 
-| Property                | Value                                     | Used for                                       |
-| ----------------------- | ----------------------------------------- | ---------------------------------------------- |
-| Density ρ               | 977.76 kg m⁻³                             | pressure scaling, parcel mass, heat capacity   |
-| Dynamic viscosity μ     | 4.04 × 10⁻⁴ Pa s (ν = 4.13 × 10⁻⁷ m² s⁻¹) | explicit viscous term                          |
-| Thermal conductivity k  | 0.663 W m⁻¹ K⁻¹                           | diffusivity α = k/(ρ c_p) = 1.62 × 10⁻⁷ m² s⁻¹ |
-| Specific heat c_p       | 4190 J kg⁻¹ K⁻¹                           | cooling                                        |
-| Expansion coefficient β | 5.84 × 10⁻⁴ K⁻¹                           | buoyancy                                       |
+| 物性         | 数值                                       | 用途                                      |
+| ------------ | ------------------------------------------ | ----------------------------------------- |
+| 密度 ρ       | 977.76 kg m⁻³                              | 压力缩放、流体微团质量、热容              |
+| 动力黏度 μ   | 4.04 × 10⁻⁴ Pa s（ν = 4.13 × 10⁻⁷ m² s⁻¹） | 显式黏性项                                |
+| 导热系数 k   | 0.663 W m⁻¹ K⁻¹                            | 扩散率 α = k/(ρ c_p) = 1.62 × 10⁻⁷ m² s⁻¹ |
+| 比热 c_p     | 4190 J kg⁻¹ K⁻¹                            | 冷却                                      |
+| 体膨胀系数 β | 5.84 × 10⁻⁴ K⁻¹                            | 浮力                                      |
 
-Values are the IAPWS formulations as tabulated by NIST (vision source [5]), rounded to 3–4
-significant digits; `src/sim/config.ts: WATER_70C`. At the simulated cell sizes (2–4 mm) the physical
-viscosity is far smaller than numerical dissipation, so it does not control the flow; it is applied
-for completeness and can be switched off in the configuration.
+数值取自 NIST 制表的 IAPWS 公式（愿景来源 [5]），四舍五入到 3–4位有效数字；`src/sim/config.ts: WATER_70C`。在模拟的单元尺寸（2–4 mm）下，物理黏度远小于数值耗散，因此它不控制流动；应用它是为了完整性，可在配置中关闭。
 
-## 2D volume interpretation
+## 2D 体积解读
 
-The model is a vertical cross-section. Each parcel represents an equal area; an effective depth
-`b = V0 / (N · s²)` (N parcels on a lattice of spacing s) makes the parcel ledger equal the requested
-1.5 L. All displayed millilitres are **2D-equivalent**. Because the 2D spout channel (26 mm wide, at
-least 6–8 cells) is multiplied by the same depth (~8.6 cm), the spout is far wider than a real one:
-**flow rates and pour durations are not real-vessel predictions**.
+该模型是一个竖直截面。每个流体微团代表相等的面积；有效深度`b = V0 / (N · s²)`（N 个微团，按间距 s 排成点阵）使微团台账等于所要求的1.5 L。所有显示的毫升数都是 **2D 等效值**。由于 2D 壶嘴通道（宽 26 mm，至少6–8 个单元）要乘以相同的深度（约 8.6 cm），壶嘴比真实壶嘴宽得多：**流量与倾倒时长都不能视为真实容器的预测值**。
 
-## Geometry and motion
+## 几何与运动
 
-- Vessels (`vessel.ts`) are unions of thick polyline segments (capsules) in pot-local coordinates, with
-  an analytic signed distance. Teapot: rounded body, an inlet opening in the right wall at 45 mm and an
-  inclined channel to the lip; the lower lip tip sits above the fill level, so the pot holds its liquid
-  at rest. German glass teapot (`glass`): a wide cylinder (190 mm inner width, 130 mm high, small
-  bottom radius) with a short, almost flat lip at the rim and no spout, so liquid can only leave over the
-  top; the wall is drawn 10 mm thick because walls must span at least 2.5 cells at the coarsest
-  resolution. Pitcher: rounded body with a short rising lip. Tank: open box for verification.
-- The vessel rotates about a pivot through a **stationary world grid**; gravity stays fixed downward.
-  Wall velocity is ω × (x − pivot), with ω the exact angle change per substep divided by dt.
-- The pressure grid voxelises the walls: a cell is solid if its centre is inside the wall. Solid faces
-  carry the wall-normal component of the rigid velocity, so the projection enforces **moving-wall
-  fluxes**, not just static no-penetration. Parcels collide with the exact SDF and lose only the inward
-  relative normal velocity (**free-slip**). Stair-stepping is a stated limitation; the verification
-  tests quantify its effect on wall-adjacent parcels.
+- 容器（`vessel.ts`）是壶局部坐标系中粗折线段（胶囊）的并集，带解析符号距离。茶壶：圆润壶身，右壁 45 mm 处有一个入口开口，并有倾斜通道通向壶沿；较低的壶沿尖端位于液面之上，因此壶在静止时能盛住液体。德国玻璃茶壶（`glass`）：宽圆柱（内宽 190 mm、高 130 mm、底部半径较小），沿口有短而近乎平直的壶沿，且没有壶嘴，因此液体只能从顶部离开；壁厚画成10 mm，因为在最粗分辨率下壁面必须跨越至少 2.5 个单元。敞口壶：圆润壶身配短而上翘的壶沿。水箱：用于验证的开口箱体。
+- 容器绕枢轴旋转，在**固定的世界网格**中运动；重力方向始终保持向下。壁面速度为 ω × (x − pivot)，其中 ω 是每子步的精确角度变化除以 dt。
+- 压力网格把壁面体素化：若单元中心在壁面内部，该单元为固体。固体面带刚体速度的法向分量，因此压力投影施加的是**移动壁面通量**，而不只是静态不可穿透。流体微团与精确 SDF 碰撞，只损失向内的相对法向速度（**自由滑移**）。阶梯化是已声明的局限；验证测试量化其对近壁微团的影响。
 
-## Substep (`solver.ts: step`)
+## 子步（`solver.ts: step`）
 
-1. The controller decides the tilt at t + dt from discharge measured so far; ω = Δφ/dt.
-2. Classify cells: solid (vessel at pose t, domain border), liquid (contains an in-pot parcel), air.
-3. Particle → grid transfer of velocity (bilinear weights; APIC adds the affine term `C (x_face − x_p)`).
-   The transferred grid is kept for the FLIP increment.
-4. Gravity (+ buoyancy) on liquid-adjacent faces; explicit viscosity (zero-gradient at air and walls).
-5. Solid faces get wall velocities. PCG with MIC(0) solves `Σ(q_c − q_n) = −D_c` (q = p dt/(ρh),
-   air q = 0); faces are projected. Residual (max norm) and post-projection divergence are recorded;
-   non-convergence is counted, never hidden.
-6. Velocities are extrapolated three layers. Grid → particle: PIC/FLIP blend
-   `v = (1−α) u_new + α (v + u_new − u_old)` with validity-weighted sampling, or APIC (`v = u_new`,
-   `C = Σ u_i ∇w_i`).
-7. **Density correction** (numerical stabiliser): parcel density per cell relative to seeding density;
-   interior cells are corrected both ways, surface cells only when over-full. A second Poisson solve gives
-   a divergence-only displacement used for **positions only** — it never enters parcel velocities, so it
-   injects no momentum. Its total displacement is logged in the diagnostics.
-8. RK2 midpoint advection in the projected field, SDF collision at pose t + dt.
-9. Ledger: a parcel crossing the oriented section through the lip tip (segment test between old and new
-   pot-local positions) is **discharged** once; leaving the vessel envelope or reaching the domain edge
-   otherwise is a **spill**; non-finite state is **lost**. Removed parcels continue on a visual-only
-   ballistic path.
-10. Thermal mode: use cell temperatures transferred during step 3. Apply explicit diffusion and boundary heat transfer
-    `−h (T − T_ambient)/(ρ c_p h_cell)` on wall and free-surface faces; parcels receive the
-    interpolated change (FLIP-style, no smoothing). The heat inventory including boundary losses and
-    removed parcels is checked every frame.
+1. 控制器根据迄今测得的出流决定 t + dt 时刻的倾角；ω = Δφ/dt。
+2. 对单元分类：固体（t 时刻的容器、计算域边界）、液体（含壶内微团）、空气。
+3. 速度的粒子 → 网格传输（双线性权重；APIC 另外加上仿射项 `C (x_face − x_p)`）。传输得到的网格会保留，用于 FLIP 增量。
+4. 对与液体相邻的面施加重力（+ 浮力）；显式黏性（在空气与壁面处为零梯度）。
+5. 固体面获得壁面速度。带 MIC(0) 的 PCG 求解 `Σ(q_c − q_n) = −D_c`（q = p dt/(ρh)，空气中 q = 0）；各面被投影。记录残差（最大范数）与投影后的散度；不收敛会被计数，绝不隐藏。
+6. 速度向外推三层。网格 → 粒子：PIC/FLIP 混合`v = (1−α) u_new + α (v + u_new − u_old)`，采用按有效性加权的采样，或使用 APIC（`v = u_new`，`C = Σ u_i ∇w_i`）。
+7. **密度修正**（数值稳定化措施）：按单元统计微团密度，并与播种密度比较；内部单元双向修正，表面单元只在过满时修正。第二次 Poisson 求解给出一个仅含散度的位移，**只作用于位置** — 它从不进入微团速度，因此不注入动量。其总位移记录在诊断信息中。
+8. 在投影后的场中做 RK2 中点平流，在 t + dt 位姿下做 SDF 碰撞。
+9. 台账：微团穿越壶沿尖端的定向截面（在壶局部坐标中的新旧位置之间做线段测试）即被**出流**一次；其他情况下离开容器外包络或到达计算域边界记为**溢出**；状态非有限值记为**丢失**。被移除的微团继续沿仅用于显示的弹道轨迹运动。
+10. 热学模式：使用第 3 步中传输的单元温度。在壁面与自由液面处施加显式扩散与边界传热
+    `−h (T − T_ambient)/(ρ c_p h_cell)`；微团接收插值后的变化（FLIP 风格，不做平滑）。
+    每帧检查包含边界损失与已移除微团的热量清单。
 
-Time step: `dt = min(1/200 s, CFL · h / (|u|max + √(5 g h) + |ω| R))` with CFL 0.8. When the browser
-cannot keep up, simulated time slows and the UI states the achieved fraction; the step never grows.
+时间步长：`dt = min(1/200 s, CFL · h / (|u|max + √(5 g h) + |ω| R))`，CFL 取 0.8。当浏览器跟不上时，模拟时间会变慢，界面会说明实际达到的比例；步长从不增大。
 
-## Pour controller (`motion.ts`)
+## 倾倒控制器（`motion.ts`）
 
-Wait → eased tilt-in (cosine) → hold with slow further tilt → return with a cubic Hermite curve that
-starts at the current angular velocity (C¹) → rest → (repeat) → done. The return starts when
-`discharged + flowRate · anticipation · returnDuration ≥ target`, where flowRate is a 0.25 s moving
-average of measured discharge. Anticipation per preset is calibrated with
-`scripts/calibrate-anticipation.ts`; actual discharge and overshoot are always shown. Custom settings
-use the preset's anticipation and may miss the target: that miss is reported, not corrected.
+等待 → 缓入起倾（余弦）→ 保持并缓慢继续倾斜 → 用三次 Hermite 曲线回正，起始角速度为当前角速度（C¹）→ 静止 →（重复）→ 结束。回正在`discharged + flowRate · anticipation · returnDuration ≥ target` 时开始，其中 flowRate 是实测出流的0.25 s 滑动平均。每个预设的预判量通过`scripts/calibrate-anticipation.ts` 标定；实际出流与超调始终显示。自定义设置沿用预设的预判量，可能达不到目标：这种偏差会被报告，不做修正。
 
-## Metrics (`metrics.ts`)
+## 指标（`metrics.ts`）
 
-- Origin bands: three **equal-volume** horizontal bands from sorting the actual parcels by initial
-  height (F_k computed from counts, not assumed). Parcels initially in the spout are flagged.
-- `P_k(t)`, `B_k = P_k / F_k` (hidden until discharge > 0; empty categories give n/a), cumulative and per
-  50 mL bin with the partial bin retained.
-- Origin → current region matrix in pot coordinates: pot zones bounded by the initial band edges,
-  spout channel, discharged, spilled, lost; row-normalised.
-- Segregation `S = Σ_j w_j Σ_k (p_jk − p̄_k)²` in square sampling bins of 1, 2 and 4 cm (independent of
-  the solver grid), bins with < 4 parcels excluded and the excluded share reported. No clamped
-  "percent mixed" is shown.
-- Survivor cohort: the parcels in the pot at the time of evaluation, compared at their initial and
-  current positions with the same bins and cohort composition; this separates selective removal from
-  rearrangement.
+- 起点层带：按初始高度对实际微团排序，得到三条**等体积**水平层带（F_k 由计数算出，不做假设）。初始位于壶嘴内的微团会被标记。
+- `P_k(t)`、`B_k = P_k / F_k`（在出流 > 0 之前隐藏；空类别给出 n/a），以及累计值和每50 mL 区间值，保留末尾不完整的区间。
+- 壶坐标下的起点 → 当前区域矩阵：以初始层带边界划分的壶内区域、壶嘴通道、已出流、已溢出、已丢失；按行归一化。
+- 分离度 `S = Σ_j w_j Σ_k (p_jk − p̄_k)²`，在 1、2、4 cm 的方形采样格中计算（与求解器网格无关），少于 4 个微团的格被排除，并报告被排除的比例。不显示经过截断的「混合百分比」。
+- 幸存者队列：评估时刻仍在壶内的微团，用相同的格与队列组成比较其初始位置与当前位置；这样可把选择性移除与重排区分开。
 
-## 3D solvers (`src/sim3d/`, `src/gpu3d/`)
+## 3D 求解器（`src/sim3d/`、`src/gpu3d/`）
 
-The 3D reference uses the same equations and substep in three dimensions (half pot behind a free-slip
-symmetry plane, MIC(0)-PCG, no explicit viscosity). The WebGPU port solves the same discrete problem with
-other numerics:
+3D 参考实现把相同的方程与子步用于三维（半壶，以自由滑移对称面切分，MIC(0)-PCG，不含显式黏性）。WebGPU 移植用不同的数值细节求解同一离散问题：
 
-- f32 instead of f64 arithmetic;
-- parcel-to-grid sums as fixed-point integer atomics (velocity × weight scaled by 2²⁰, weights by 2²⁴),
-  so the result does not depend on thread order;
-- pressure and density-correction solves by CG with a degree-6 Chebyshev polynomial preconditioner for
-  D⁻¹A on [0.05, 2], in one workgroup, with the CPU's stopping rule (max residual ≤ tol · max |b|);
-- the stable substep and the pour controller use stats one substep older than on the CPU (pipelined
-  readback).
+- 算术使用 f32，取代 f64；
+- 微团到网格的求和采用定点整数原子操作（速度 × 权重放大 2²⁰ 倍，权重放大 2²⁴ 倍），因此结果与线程顺序无关；
+- 压力与密度修正用 CG 求解，对 D⁻¹A 在 [0.05, 2] 上使用 6 次 Chebyshev 多项式预条件，在单个工作组内执行，并沿用 CPU 的停止准则（最大残差 ≤ tol · max |b|）；
+- 稳定子步与倾倒控制器所用的统计量比 CPU 上旧一个子步（流水线式回读）。
 
-None of these change the physics. The measured agreement with the CPU solver is in `docs/validation.md`.
+这些差异都不改变物理。与 CPU 求解器的实测一致性见 `docs/validation.md`。

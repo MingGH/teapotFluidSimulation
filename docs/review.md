@@ -1,60 +1,42 @@
-# Repository review
+# 仓库审查
 
-Scope: the repository state starting at `839ccf2`, then the changes made during this review.
-This was a risk-based review of entry points, state flow, numerical invariants and failure paths.
-The initial branch was clean `main`, equal to `origin/main`; its branch diff was empty.
-The owner expanded the review to code, architecture, documentation, performance and interface behaviour.
+> 中文译本（2026 年 12 月）：由 PourLab 中文版维护者译自上游英文原文；代码标识符、命令与文献标题保留英文。如与上游英文版有出入，以上游为准。
 
-## Confirmed findings and corrections
+范围：从 `839ccf2` 起的仓库状态，以及本次审查期间所做的改动。本次审查以风险为导向，覆盖入口点、状态流、数值不变量与失败路径。初始分支为干净的 `main`，与 `origin/main` 一致，分支差异为空。所有者将审查范围扩大到代码、架构、文档、性能与界面行为。
 
-| Priority | Category     | Finding                                                                                        | Correction                                                                          | Evidence                                                                          |
-| -------- | ------------ | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| HIGH     | Architecture | The validation report substituted interior density for the represented-volume acceptance gate. | Withdraw the pass claim. Label the gate unmet and the results exploratory.          | [raw results](../benchmarks/results.json), [validation](validation.md)            |
-| MEDIUM   | Code         | Two overlapping 3D opens could install competing viewers on one canvas.                        | Serialize startup, disable the opening controls, and restore controls after errors. | [app tests](../tests/app.test.ts)                                                 |
-| MEDIUM   | Code         | Live GPU failures could escape from detached asynchronous work.                                | Stop playback, report the failure, and observe pending readback rejection.          | [live tests](../tests/live3d.test.ts), [GPU tests](../tests/gpu3d.test.ts)        |
-| MEDIUM   | Architecture | Replaced viewers retained scene materials, geometry or their GPU device.                       | Release scene resources and device ownership on replacement or failed startup.      | [viewer code](../src/view3d/scene.ts), [startup tests](../tests/loadLive.test.ts) |
-| MEDIUM   | Code         | Timeline positions used the latest speed and temperature arrays.                               | Store those arrays with each timeline frame and include them in the memory budget.  | [app tests](../tests/app.test.ts)                                                 |
-| MEDIUM   | Code         | A shared export-format flag mixed up overlapping JSON and CSV requests.                        | Carry the requested format through the worker response.                             | [app tests](../tests/app.test.ts), [worker protocol](../src/worker/host.ts)       |
-| MEDIUM   | Code         | A worker crash left playback and pending-request state active.                                 | Stop playback, clear pending state and retain a retry message.                      | [app tests](../tests/app.test.ts)                                                 |
-| MEDIUM   | Architecture | The no-pour comparison loaded different duration and physical settings.                        | Preserve the current settings while selecting stationary motion.                    | [app tests](../tests/app.test.ts)                                                 |
-| MEDIUM   | Code         | Large parcel counts repeated canvas style updates and map redraws.                             | Batch consecutive opaque colours and invalidate the initial map only when needed.   | [performance](performance.md), [render tests](../tests/render.test.ts)            |
-| MEDIUM   | Architecture | The notice file claimed no bundled runtime dependency despite shipping three.js.               | Document three.js and distribute its MIT licence with the static site.              | [notices](THIRD_PARTY_NOTICES.md), [licence](../public/THREE-LICENSE.txt)         |
+## 已确认的问题与修正
 
-Further lifecycle correction: an awaited substep from a replaced live run cannot mark the new run as finished.
-Restart also synchronizes the play label; pause requests fresh result metrics.
-The editor has touch-sized selection, point buttons, keyboard movement and a contained fill preview.
-The phone layout places settings before the long result charts. Controls have larger touch targets.
+| 优先级 | 类别 | 问题                                                      | 修正                                                     | 证据                                                                        |
+| ------ | ---- | --------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------- |
+| 高     | 架构 | 验证报告用内部密度替代了表征体积这一验收门限。            | 撤回通过结论。将该门限标注为未满足，并把结果标为探索性。 | [原始结果](../benchmarks/results.json)、[验证](validation.md)               |
+| 中     | 代码 | 两次重叠的 3D 打开可能在同一画布上装入相互竞争的查看器。  | 将启动串行化，禁用打开类控件，并在出错后恢复控件。       | [应用测试](../tests/app.test.ts)                                            |
+| 中     | 代码 | 实时 GPU 失败可能从已分离的异步任务中漏出。               | 停止播放、报告失败，并观察挂起回读的拒绝。               | [实时测试](../tests/live3d.test.ts)、[GPU 测试](../tests/gpu3d.test.ts)     |
+| 中     | 架构 | 被替换的查看器仍持有场景材质、几何体或其 GPU 设备。       | 在替换或启动失败时释放场景资源与设备所有权。             | [查看器代码](../src/view3d/scene.ts)、[启动测试](../tests/loadLive.test.ts) |
+| 中     | 代码 | 时间轴位置使用了最新的速度与温度数组。                    | 将这两个数组随每个时间轴帧一起存储，并计入内存预算。     | [应用测试](../tests/app.test.ts)                                            |
+| 中     | 代码 | 一个共享的导出格式标志混淆了重叠的 JSON 与 CSV 请求。     | 在 worker 响应中携带所请求的格式。                       | [应用测试](../tests/app.test.ts)、[worker 协议](../src/worker/host.ts)      |
+| 中     | 代码 | worker 崩溃后，播放与挂起请求状态仍保持活动。             | 停止播放、清除挂起状态，并保留重试提示。                 | [应用测试](../tests/app.test.ts)                                            |
+| 中     | 架构 | 「不倾倒」对比载入了不同的时长与物理设置。                | 在选用静止运动时保留当前设置。                           | [应用测试](../tests/app.test.ts)                                            |
+| 中     | 代码 | 流体微团数量很大时会重复执行画布样式更新和地图重绘。      | 合并连续的不透明颜色设置，并仅在需要时使初始位置图失效。 | [性能](performance.md)、[渲染测试](../tests/render.test.ts)                 |
+| 中     | 架构 | 声明文件声称没有随包发布的运行时依赖，却随附了 three.js。 | 记录 three.js，并随静态站点分发其 MIT 许可证。           | [第三方声明](THIRD_PARTY_NOTICES.md)、[许可证](../public/THREE-LICENSE.txt) |
 
-## Architecture assessment
+进一步的生命周期修正：被替换的实时运行所遗留的一个已等待子步，不能把新运行标记为完成。「重新开始」还会同步播放标签；暂停会请求最新的结果指标。编辑器具备适合触摸的选中区域、点位按钮、键盘移动，以及限定在容器内的装量预览。手机布局把设置放在较长的结果图表之前。控件具有更大的触摸目标。
 
-Keep the current boundaries. The worker owns 2D simulation state; the interface consumes snapshots.
-Metrics use parcel state. They do not depend on graphics or colour blending.
-The optional 3D viewer owns its scene and device. Disposal must follow that ownership boundary.
+## 架构评估
 
-Keep the CPU reference separate from the GPU implementation.
-The GPU solver uses different numerical arithmetic and needs tolerance-based verification.
-A faster 2D collision lookup must preserve exact near-wall decisions and reference results.
+保留现有的边界。worker 拥有 2D 模拟状态；界面只消费快照。指标基于流体微团状态。它们不依赖图形或颜色混合。可选的 3D 查看器拥有其场景与设备。释放操作必须遵循这一所有权边界。
 
-Do not add unused renderer or transfer backends merely to match the suggested repository layout.
-The current transfer implementation stays inside `Simulation`; pressure and rendering already have useful boundaries.
+让 CPU 参考实现与 GPU 实现保持分离。GPU 求解器使用不同的数值算术，需要基于容差的验证。更快的 2D 碰撞查找必须保持近壁判断与参考结果完全一致。
 
-## Documentation assessment
+不要仅为贴合建议的仓库布局而添加未使用的渲染器或传输后端。当前传输实现保留在 `Simulation` 内；压力与渲染已经具有合理的边界。
 
-The previous docs only partly met the aircraft-manual clarity goal associated with Karpathy's prompting trick.
-Several sections combined long explanations, commands and qualifications in one sentence or table cell.
-Two factual claims were wrong: the represented-volume gate and the absence of runtime dependencies.
+## 文档评估
 
-The [user guide](guide.md) now gives short procedures, explicit conditions and separate result limitations.
-The architecture diagrams remain useful. The [requirements matrix](requirements.md) separates evidence from unfinished work.
-The original vision remains a historical specification, with a current-status link at the top.
+此前的文档只部分达到与 Karpathy 提示技巧相关的「飞机手册式清晰」目标。若干小节把冗长的解释、命令和限定条件压在同一句或同一个表格单元里。有两处事实性陈述是错的：表征体积门限，以及不存在运行时依赖。
 
-This is a Simplified Technical English inspired edit, not certified ASD-STE100 compliance.
-Scientific terms remain where precision requires them. No controlled-dictionary audit has been claimed.
-The writing reference is [ASD-STE100](https://www.asd-ste100.org/).
+[用户指南](guide.md)现在给出简短的操作步骤、明确的条件，并把结果限制单独列出。架构图仍然有用。[需求矩阵](requirements.md)把证据与未完成工作分开。愿景原文作为历史规格保留，顶部附有当前状态链接。
 
-## Review limits
+这是一次受简化技术英语启发的编辑，并未取得 ASD-STE100 认证。在需要精确的地方保留科学术语。未声称做过受控词典审核。写作参考为 [ASD-STE100](https://www.asd-ste100.org/)。
 
-A review and a green test suite do not prove the absence of defects.
-Physical validation, real-phone measurements and the remaining matrix gaps stay open.
-Those gaps are documented scope and evidence limits; they are not counted as fixed requirements.
-See [owner questions](../questions.md) for decisions that require external measurements.
+## 审查的局限
+
+一次审查和一套全部通过的测试并不能证明不存在缺陷。物理验证、真实手机测量以及矩阵中剩余的缺口仍处于未决状态。这些缺口属于已记录的范围与证据局限，不计入已修复的需求。需要外部测量才能决定的事项，参见[所有者问题](../questions.md)。
